@@ -17,7 +17,11 @@
     "test:admin-password": "node scripts/test-admin-password.js",
     "test:lambda:admin": "node scripts/test-lambda-admin-auth.js",
     "test:production-config": "node scripts/test-production-config.js",
-    "test:admin-concurrency": "node scripts/test-admin-password-concurrency.js"
+    "test:admin-concurrency": "node scripts/test-admin-password-concurrency.js",
+    "db:init:catalog": "node scripts/init-catalog-database.js",
+    "test:catalog": "node scripts/test-catalog-database.js",
+    "db:init:catalog-lock": "node scripts/init-catalog-lock.js",
+    "test:catalog-api": "node scripts/test-catalog-api.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

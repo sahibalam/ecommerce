@@ -1,3 +1,4 @@
+import CatalogPage from "./pages/catalog/CatalogPage";
 import {
   BrowserRouter,
   Routes,
@@ -50,7 +51,13 @@ export default function App() {
                   element={
     item.path === "/settings"
       ? <SettingsPage />
-      : <ModulePage title={item.label} />
+      : item.path === "/categories" ? (
+    <CatalogPage key="categories" type="categories" />
+  ) : item.path === "/collections" ? (
+    <CatalogPage key="collections" type="collections" />
+  ) : (
+    <ModulePage title={item.label} />
+  )
   }
                 />
               ))}

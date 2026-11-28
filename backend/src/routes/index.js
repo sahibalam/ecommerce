@@ -13,4 +13,16 @@ router.use("/health", healthRoutes);
 
 router.use("/admin/auth", adminAuthRoutes);
 
+const createCatalogRouter = require("./adminCatalog.routes");
+
+router.use(
+  "/admin/categories",
+  createCatalogRouter("categories")
+);
+
+router.use(
+  "/admin/collections",
+  createCatalogRouter("collections")
+);
+
 module.exports = router;

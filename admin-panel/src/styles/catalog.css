@@ -1,0 +1,377 @@
+.catalog-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.catalog-heading,
+.catalog-section-heading,
+.catalog-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.catalog-heading {
+  flex-wrap: wrap;
+}
+
+.catalog-heading h1,
+.catalog-section-heading h2 {
+  margin-top: 0;
+}
+
+.catalog-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.catalog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.catalog-stat {
+  display: grid;
+  gap: 10px;
+}
+
+.catalog-stat span {
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.catalog-stat strong {
+  font-size: 28px;
+  color: var(--admin-primary);
+}
+
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.catalog-search {
+  display: flex;
+  flex: 1 1 300px;
+  align-items: center;
+  gap: 8px;
+  color: var(--admin-muted);
+}
+
+.catalog-search input {
+  min-width: 0;
+  flex: 1;
+}
+
+.catalog-page input:not([type="checkbox"]),
+.catalog-page select,
+.catalog-page textarea {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.catalog-page textarea {
+  resize: vertical;
+}
+
+.catalog-page input:focus,
+.catalog-page select:focus,
+.catalog-page textarea:focus {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 1px;
+}
+
+.catalog-page fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.catalog-secondary-button,
+.catalog-danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  background: var(--admin-surface);
+  color: var(--admin-primary);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.catalog-danger-button {
+  color: white;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.catalog-table-wrapper {
+  overflow-x: auto;
+}
+
+.catalog-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.catalog-table th {
+  padding: 13px 10px;
+  background: var(--admin-background);
+  color: var(--admin-muted);
+  font-weight: 600;
+}
+
+.catalog-table td {
+  padding: 15px 10px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.catalog-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalog-item strong,
+.catalog-item small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.catalog-item small {
+  margin-top: 5px;
+  color: var(--admin-muted);
+}
+
+.catalog-item-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #f0fdfa;
+  color: #0d9488;
+}
+
+.catalog-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.catalog-status.active {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.catalog-status.inactive {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.catalog-row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.catalog-row-actions button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  color: var(--admin-primary);
+  background: var(--admin-surface);
+  cursor: pointer;
+}
+
+.catalog-row-actions .catalog-delete-icon {
+  color: #dc2626;
+}
+
+.catalog-pagination,
+.catalog-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.catalog-pagination {
+  justify-content: space-between;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.catalog-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 15px;
+  text-align: center;
+  color: var(--admin-muted);
+}
+
+.catalog-empty h3,
+.catalog-empty p {
+  margin: 0;
+}
+
+.catalog-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.catalog-field {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.catalog-full {
+  grid-column: 1 / -1;
+}
+
+.catalog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+
+.catalog-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--admin-accent);
+}
+
+.catalog-seo-section {
+  border-top: 1px solid var(--admin-border);
+  margin-top: 24px;
+  padding-top: 8px;
+}
+
+.catalog-help {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.catalog-form-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.catalog-form-actions .primary-button {
+  width: auto;
+  padding: 10px 18px;
+}
+
+.catalog-success {
+  padding: 12px 16px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.catalog-delete-confirmation {
+  border-color: #fecaca;
+}
+
+.catalog-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 650px) {
+  .catalog-stats {
+    gap: 8px;
+  }
+
+  .catalog-stat {
+    padding: 12px;
+  }
+
+  .catalog-stat span {
+    font-size: 11px;
+  }
+
+  .catalog-stat strong {
+    font-size: 22px;
+  }
+
+  .catalog-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-toolbar select {
+    flex: 1 1 130px;
+    max-width: 100%;
+  }
+
+  .catalog-search {
+    flex-wrap: wrap;
+  }
+
+  .catalog-pagination-controls {
+    gap: 8px;
+  }
+}
+
+/* Compact catalog page heading actions */
+.page-heading.catalog-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.catalog-heading > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.catalog-heading .catalog-add-button {
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 12px 18px;
+}
+
+@media (max-width: 650px) {
+  .catalog-heading .catalog-add-button {
+    width: auto;
+    align-self: flex-start;
+  }
+}
