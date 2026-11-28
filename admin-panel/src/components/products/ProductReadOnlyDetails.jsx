@@ -1,3 +1,5 @@
+import { displayProductPrice } from "../../utils/variantListPresentation";
+
 import { Link } from "react-router-dom";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useState } from "react";
@@ -86,7 +88,8 @@ export default function ProductReadOnlyDetails({
     uncertain
   });
 
-  const pricing = getStoredPricing(product);
+  const variable = product.productType === "variable";
+  const pricing = variable ? null : getStoredPricing(product);
 
   const collections = Array.isArray(product.collectionIds)
     ? product.collectionIds
@@ -142,13 +145,13 @@ export default function ProductReadOnlyDetails({
           <div>
             <small>Selling price</small>
             <strong>
-              {displayPrice(product.sellingPrice)}
+              {displayProductPrice(product)}
             </strong>
           </div>
 
           <div>
             <small>MRP</small>
-            <strong>{displayPrice(product.mrp)}</strong>
+            <strong>{displayProductPrice(product, true)}</strong>
           </div>
 
           <div>
@@ -173,6 +176,7 @@ export default function ProductReadOnlyDetails({
       <ProductSection title="General Information">
         <DetailsGrid rows={[
           ["Product name", product.name],
+          ["Product type", variable ? "Variable" : "Simple"],
           ["Brand", product.brandName],
           ["SKU", product.sku],
           ["Barcode", product.barcode],
@@ -195,9 +199,11 @@ export default function ProductReadOnlyDetails({
 
       <ProductSection title="Pricing & Tax">
         <DetailsGrid rows={[
-          ["MRP", displayPrice(product.mrp)],
-          ["Selling price", displayPrice(product.sellingPrice)],
-          ["Cost price", displayPrice(product.costPrice)],
+          ["MRP", displayProductPrice(product, true)],
+          ["Selling price", displayProductPrice(product)],
+          ["Cost price", variable
+            ? "Managed per variant"
+            : displayPrice(product.costPrice)],
           ["Currency", product.currency],
           ["GST rate", product.gstRate == null
             ? "Not configured"
@@ -218,8 +224,12 @@ export default function ProductReadOnlyDetails({
 
       <ProductSection title="Inventory">
         <DetailsGrid rows={[
-          ["Stock quantity", product.stockQuantity],
-          ["Low stock threshold", product.lowStockThreshold],
+          ["Available stock", variable
+            ? product.variantSummary?.availableQuantity
+            : product.stockQuantity - (product.reservedQuantity ?? 0)],
+          ["Low stock threshold", variable
+            ? "Managed per variant"
+            : product.lowStockThreshold],
           ["Track inventory", product.trackInventory],
           ["Allow backorders", product.allowBackorders]
         ]} />

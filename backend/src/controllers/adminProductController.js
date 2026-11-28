@@ -17,6 +17,17 @@ function handleError(error, res) {
     });
   }
 
+  if (
+    error.code === 11000 &&
+    error.keyPattern?.combinationKey
+  ) {
+    return res.status(409).json({
+      success: false,
+      code: "VARIANT_COMBINATION_EXISTS",
+      message: "Variant combination already exists"
+    });
+  }
+
   if (error.code === 11000) {
     const sku = Boolean(
       error.keyPattern?.sku ||
@@ -117,6 +128,7 @@ function statusHandler(action) {
 }
 
 module.exports = {
+  handler,
   list: handler(async (req, res) => {
     const options = validation.parse(
       validation.productQuery,
@@ -146,7 +158,10 @@ module.exports = {
       req.body
     );
 
-    const item = await service.create(input);
+    const item = await service.create(
+      input,
+      req.admin.id ?? req.admin._id
+    );
 
     return res.status(201).json({
       success: true,
@@ -165,7 +180,8 @@ module.exports = {
     const item = await service.update(
       id,
       input,
-      readOptionalProductVersion(req)
+      readOptionalProductVersion(req),
+      req.admin.id ?? req.admin._id
     );
 
     return res.status(200).json({

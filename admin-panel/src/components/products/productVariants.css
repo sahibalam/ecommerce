@@ -1,0 +1,214 @@
+.variant-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+  color: #173b50;
+}
+
+.variant-heading,
+.variant-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.variant-heading {
+  justify-content: space-between;
+}
+
+.variant-heading h2,
+.variant-heading h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.variant-type {
+  background: #edf6f5;
+  color: #0f766e;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.variant-type-info {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.variant-button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #173b50;
+  border-radius: 7px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.variant-button.primary {
+  background: #173b50;
+  border-color: #173b50;
+  color: #fff;
+}
+
+.variant-button.danger {
+  color: #b91c1c;
+}
+
+.variant-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.variant-button:focus-visible,
+.variant-form input:focus-visible,
+.variant-form select:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
+}
+
+.variant-table-wrap {
+  overflow-x: auto;
+}
+
+.variant-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.variant-table th {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.variant-table th,
+.variant-table td {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.variant-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+}
+
+.variant-active {
+  color: #047857;
+  font-weight: 600;
+}
+
+.variant-muted,
+.variant-type-info small {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.variant-form {
+  display: grid;
+  gap: 18px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 20px;
+}
+
+.variant-form fieldset {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.variant-form legend {
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.variant-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.variant-option {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.variant-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.variant-form input,
+.variant-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #173b50;
+  font: inherit;
+}
+
+.variant-form .variant-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.variant-checkbox input {
+  width: auto;
+}
+
+.variant-error,
+.variant-success {
+  border-radius: 7px;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.variant-error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.variant-success {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+@media (max-width: 700px) {
+  .variant-panel {
+    padding: 15px;
+  }
+
+  .variant-form-grid,
+  .variant-option {
+    grid-template-columns: 1fr;
+  }
+}

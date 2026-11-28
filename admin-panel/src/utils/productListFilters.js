@@ -1,3 +1,5 @@
+import { getVariantInventoryStatus } from "./variantListPresentation.js";
+
 import {
   buildProductListQuery,
   isProductId
@@ -78,6 +80,9 @@ export function parseProductSort(value) {
 }
 
 export function getInventoryStatus(product) {
+  if (product?.productType === "variable") {
+    return getVariantInventoryStatus(product);
+  }
   if (product?.trackInventory === false) {
     return {
       type: "untracked",
@@ -86,7 +91,8 @@ export function getInventoryStatus(product) {
     };
   }
 
-  const quantity = product?.stockQuantity;
+  const quantity = product?.stockQuantity -
+    (product?.reservedQuantity ?? 0);
   const threshold = product?.lowStockThreshold;
 
   if (

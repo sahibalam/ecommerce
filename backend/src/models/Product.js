@@ -167,6 +167,22 @@ const productSchema = new Schema({
 
   barcode: text(80),
 
+  productType: {
+    type: String,
+    enum: ["simple", "variable"],
+    default: "simple",
+    required: true
+  },
+
+  reservedQuantity: {
+    type: Number,
+    min: 0,
+    max: 100000000,
+    default: 0,
+    required: true,
+    validate: Number.isSafeInteger
+  },
+
   stockQuantity: integer(0, 100000000, 0),
 
   lowStockThreshold: integer(0, 100000000, 5),
@@ -251,6 +267,35 @@ const productSchema = new Schema({
 });
 
 productSchema.pre("validate", function () {
+  if (this.reservedQuantity > this.stockQuantity) {
+    this.invalidate(
+      "reservedQuantity",
+      "Reserved stock cannot exceed physical stock"
+    );
+  }
+
+  if (!this.trackInventory && this.reservedQuantity > 0) {
+    this.invalidate(
+      "trackInventory",
+      "Inventory tracking cannot be disabled with reserved stock"
+    );
+  }
+
+  if (
+    this.productType === "variable" &&
+    (
+      this.stockQuantity !== 0 ||
+      this.reservedQuantity !== 0 ||
+      !this.trackInventory ||
+      this.allowBackorders
+    )
+  ) {
+    this.invalidate(
+      "productType",
+      "Variable products must manage inventory through variants"
+    );
+  }
+
   if (
     Number.isFinite(this.sellingPrice) &&
     Number.isFinite(this.mrp) &&

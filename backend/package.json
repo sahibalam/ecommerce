@@ -38,7 +38,11 @@
     "images:recover": "node scripts/recover-product-images.js",
     "test:image-management-api": "node scripts/test-image-management-api.js",
     "test:product-publishing": "node --test tests/unit/productPublishing.test.js",
-    "test:product-publishing-api": "node scripts/test-product-publishing-api.js"
+    "test:product-publishing-api": "node scripts/test-product-publishing-api.js",
+    "db:init:variants": "node scripts/init-variant-database.js",
+    "test:variants": "node --test tests/unit/variantFoundation.test.js",
+    "inventory:inspect-expiry": "node scripts/inspect-expired-reservations.js",
+    "test:inventory-live": "node scripts/test-inventory-transactions.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

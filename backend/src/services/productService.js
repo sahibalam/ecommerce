@@ -1,4 +1,15 @@
+const mongoose = require("mongoose");
+const {
+  buildVariantPresentationStages
+} = require("./productVariantPresentation");
+
 const Product = require("../models/Product");
+const Variant = require("../models/ProductVariant");
+const InventoryMovement = require("../models/InventoryMovement");
+const InventoryReservation = require("../models/InventoryReservation");
+const { recordMovement } = require("./inventoryService");
+const { calculateMovement } = require("./inventoryCalculation");
+const { assertSkuAvailable } = require("./skuService");
 
 const {
   buildProductCounts,
@@ -89,12 +100,6 @@ async function validateReferences(document, session) {
   }
 }
 
-function populateReferences(query) {
-  return query
-    .populate("categoryId", "name slug isActive")
-    .populate("collectionIds", "name slug isActive");
-}
-
 async function list(options) {
   const filter = {};
 
@@ -103,47 +108,77 @@ async function list(options) {
   }
 
   if (options.categoryId) {
-    filter.categoryId = options.categoryId;
+    filter.categoryId =
+      new mongoose.Types.ObjectId(options.categoryId);
   }
 
   if (options.collectionId) {
-    filter.collectionIds = options.collectionId;
+    filter.collectionIds =
+      new mongoose.Types.ObjectId(options.collectionId);
   }
 
   if (options.featured !== undefined) {
     filter.isFeatured = options.featured === "true";
   }
 
+  const pipeline = [
+    { $match: filter },
+    ...buildVariantPresentationStages()
+  ];
+
   if (options.search) {
     const expression = new RegExp(
-      escapeRegex(options.search),
-      "i"
+      escapeRegex(options.search), "i"
     );
 
-    filter.$or = [
-      { name: expression },
-      { sku: expression },
-      { slug: expression },
-      { brandName: expression }
-    ];
+    pipeline.push({
+      $match: {
+        $or: [
+          { name: expression },
+          { sku: expression },
+          { slug: expression },
+          { brandName: expression },
+          { "_listingVariants.sku": expression }
+        ]
+      }
+    });
   }
 
   const direction = options.sortOrder === "asc" ? 1 : -1;
 
-  const query = populateReferences(
-    Product.find(filter)
-      .select("-description -ingredients -howToUse -safetyInstructions")
-      .sort({
-        [options.sortBy]: direction,
-        _id: direction
-      })
-      .skip((options.page - 1) * options.limit)
-      .limit(options.limit)
-  );
+  const sortField =
+    options.sortBy === "sellingPrice"
+      ? "_effectivePrice"
+      : options.sortBy === "stockQuantity"
+        ? "_effectiveStock"
+        : options.sortBy;
 
-  const [items, total, countRows] = await Promise.all([
-    query.lean(),
-    Product.countDocuments(filter),
+  pipeline.push({
+    $facet: {
+      items: [
+        { $sort: { [sortField]: direction, _id: direction } },
+        { $skip: (options.page - 1) * options.limit },
+        { $limit: options.limit },
+        {
+          $project: {
+            costPrice: 0,
+            description: 0,
+            ingredients: 0,
+            howToUse: 0,
+            safetyInstructions: 0,
+            _listingVariants: 0,
+            _activeVariants: 0,
+            _effectivePrice: 0,
+            _effectiveStock: 0
+          }
+        }
+      ],
+      total: [{ $count: "count" }]
+    }
+  });
+
+  const [rows, countRows] = await Promise.all([
+    Product.aggregate(pipeline),
     Product.aggregate([
       {
         $group: {
@@ -152,6 +187,14 @@ async function list(options) {
         }
       }
     ])
+  ]);
+
+  const items = rows[0]?.items || [];
+  const total = rows[0]?.total[0]?.count || 0;
+
+  await Product.populate(items, [
+    { path: "categoryId", select: "name slug isActive" },
+    { path: "collectionIds", select: "name slug isActive" }
   ]);
 
   let presentedItems = items.map(item => ({
@@ -170,7 +213,7 @@ async function list(options) {
       );
     }
   } catch {
-    // Listing remains available if storage is unavailable.
+    // Storage failure must not break listing.
   }
 
   return {
@@ -186,17 +229,39 @@ async function list(options) {
 }
 
 async function getById(id) {
-  const item = await populateReferences(
-    Product.findById(id).select("+costPrice")
-  ).lean();
+  const rows = await Product.aggregate([
+    {
+      $match: {
+        _id: new mongoose.Types.ObjectId(id)
+      }
+    },
+    ...buildVariantPresentationStages(),
+    {
+      $project: {
+        _listingVariants: 0,
+        _activeVariants: 0,
+        _effectivePrice: 0,
+        _effectiveStock: 0
+      }
+    }
+  ]);
+
+  const item = rows[0];
 
   if (!item) throw notFound();
+
+  await Product.populate(item, [
+    { path: "categoryId", select: "name slug isActive" },
+    { path: "collectionIds", select: "name slug isActive" }
+  ]);
 
   return item;
 }
 
-async function create(input) {
+async function create(input, adminId = null) {
   return withCatalogTransaction(async session => {
+    await assertSkuAvailable(input.sku, session);
+
     const document = new Product({
       ...input,
       slug: input.slug || generateSlug(input.name),
@@ -207,11 +272,28 @@ async function create(input) {
 
     await document.save({ session });
 
+    if (document.stockQuantity > 0) {
+      const transition = calculateMovement(
+        { stockQuantity: 0, reservedQuantity: 0 },
+        "opening",
+        document.stockQuantity
+      );
+
+      await recordMovement({
+        product: document,
+        transition,
+        type: "opening",
+        reason: "Product opening stock",
+        adminId,
+        session
+      });
+    }
+
     return document.toObject();
   });
 }
 
-async function update(id, input, expectedVersion) {
+async function update(id, input, expectedVersion, adminId = null) {
   return withCatalogTransaction(async session => {
     const document = await Product
       .findById(id)
@@ -239,11 +321,67 @@ async function update(id, input, expectedVersion) {
       );
     }
 
+    if (input.sku !== undefined) {
+      await assertSkuAvailable(input.sku, session, {
+        productId: document._id
+      });
+    }
+
+    if (
+      document.productType === "variable" &&
+      (
+        (input.stockQuantity !== undefined &&
+          input.stockQuantity !== 0) ||
+        input.trackInventory === false ||
+        input.allowBackorders === true
+      )
+    ) {
+      throw conflict(
+        "VARIANT_INVENTORY_REQUIRED",
+        "Manage stock through product variants"
+      );
+    }
+
+    let inventoryTransition = null;
+
+    if (
+      input.trackInventory === false &&
+      document.reservedQuantity > 0
+    ) {
+      throw conflict(
+        "PRODUCT_HAS_RESERVATIONS",
+        "Release reservations before disabling inventory tracking"
+      );
+    }
+
+    if (
+      document.productType !== "variable" &&
+      input.stockQuantity !== undefined &&
+      input.stockQuantity !== document.stockQuantity
+    ) {
+      inventoryTransition = calculateMovement(
+        document,
+        "adjustment",
+        input.stockQuantity - document.stockQuantity
+      );
+    }
+
     document.set(input);
 
     await validateReferences(document, session);
 
     await document.save({ session });
+
+    if (inventoryTransition) {
+      await recordMovement({
+        product: document,
+        transition: inventoryTransition,
+        type: "adjustment",
+        reason: "Stock updated through product editor",
+        adminId,
+        session
+      });
+    }
 
     return document.toObject();
   });
@@ -311,6 +449,28 @@ async function remove(id, expectedVersion) {
       );
     }
 
+    if (
+      document.productType === "variable" ||
+      await Variant.exists({ productId: id }).session(session)
+    ) {
+      throw conflict(
+        "PRODUCT_HAS_VARIANTS",
+        "Variable products cannot be deleted"
+      );
+    }
+
+    if (
+      document.stockQuantity > 0 ||
+      document.reservedQuantity > 0 ||
+      await InventoryMovement.exists({ productId: id }).session(session) ||
+      await InventoryReservation.exists({ productId: id }).session(session)
+    ) {
+      throw conflict(
+        "PRODUCT_HAS_INVENTORY_HISTORY",
+        "Products with stock or inventory history cannot be deleted"
+      );
+    }
+
     const deletion = await Product.deleteOne(
       {
         _id: id,
@@ -368,6 +528,19 @@ async function changeStatus(
         throw conflict(
           "PRODUCT_ARCHIVED",
           "Product is already archived"
+        );
+      }
+
+      if (
+        document.reservedQuantity > 0 ||
+        await InventoryReservation.exists({
+          productId: id,
+          status: "active"
+        }).session(session)
+      ) {
+        throw conflict(
+          "PRODUCT_HAS_RESERVATIONS",
+          "Release active reservations before archiving"
         );
       }
 

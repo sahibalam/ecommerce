@@ -1,4 +1,9 @@
 const Product = require("../models/Product");
+const Variant = require("../models/ProductVariant");
+
+const {
+  validatePublishableVariants
+} = require("./variantPublishingValidation");
 
 const {
   assertProductVersion,
@@ -243,6 +248,14 @@ async function getValidatedProduct(
   }
 
   validatePublishableProduct(product);
+
+  if (product.productType === "variable") {
+    const variants = await Variant.find({
+      productId: product._id
+    }).session(session);
+
+    validatePublishableVariants(product, variants);
+  }
 
   await validateCatalog(product, session);
   await validateImageState(product, session);

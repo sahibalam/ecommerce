@@ -73,4 +73,57 @@ router.delete(
   requireProductVersion, imageManagement.removeImage
 );
 
+
+const variantController =
+  require("../controllers/adminVariantController");
+
+router.get(
+  "/:id/variants",
+  variantController.list
+);
+
+router.post(
+  "/:id/convert-to-variable",
+  requireProductVersion,
+  variantController.convert
+);
+
+router.post(
+  "/:id/variants",
+  requireProductVersion,
+  variantController.create
+);
+
+router.patch(
+  "/:id/variants/:variantId",
+  requireProductVersion,
+  variantController.update
+);
+
+router.delete(
+  "/:id/variants/:variantId",
+  requireProductVersion,
+  variantController.remove
+);
+
+
+const inventoryController =
+  require("../controllers/adminInventoryController");
+
+router.get(
+  "/:id/inventory",
+  inventoryController.summary
+);
+
+router.post(
+  "/:id/inventory/adjust",
+  requireProductVersion,
+  inventoryController.adjust
+);
+
+router.get(
+  "/:id/inventory/movements",
+  inventoryController.movements
+);
+
 module.exports = router;

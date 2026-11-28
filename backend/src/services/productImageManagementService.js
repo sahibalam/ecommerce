@@ -1,4 +1,5 @@
 const Product = require("../models/Product");
+const Variant = require("../models/ProductVariant");
 
 const {
   assertProductVersion,
@@ -210,6 +211,19 @@ async function removeImage(
         409,
         "INVALID_IMAGE_STORAGE_REFERENCE",
         "Image storage reference requires review"
+      );
+    }
+
+    const linkedVariant = await Variant.exists({
+      productId,
+      imageId: image._id
+    }).session(session);
+
+    if (linkedVariant) {
+      throw fail(
+        409,
+        "IMAGE_LINKED_TO_VARIANT",
+        "Remove the image from linked variants before deleting it"
       );
     }
 

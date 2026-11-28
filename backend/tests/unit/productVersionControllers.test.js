@@ -251,7 +251,13 @@ for (const operation of operations) {
 
       assert.deepEqual(
         mock.mock.calls[0].arguments,
-        [...operation.args, 7]
+        [
+            ...operation.args,
+            7,
+            ...(operation.name === "Update product"
+              ? [adminId]
+              : [])
+          ]
       );
 
       assert.equal(
@@ -316,7 +322,13 @@ for (const operation of operations) {
 
       assert.deepEqual(
         mock.mock.calls[0].arguments,
-        [...operation.args, undefined]
+        [
+            ...operation.args,
+            undefined,
+            ...(operation.name === "Update product"
+              ? [adminId]
+              : [])
+          ]
       );
     }
   );
@@ -330,7 +342,7 @@ for (const operation of operations) {
         async (...args) => {
           assertProductVersion(
             { __v: 8 },
-            args.at(-1)
+            args[operation.args.length]
           );
         }
       );
@@ -385,8 +397,13 @@ test("Version zero is forwarded correctly", async t => {
   assert.equal(response.status, 200);
 
   assert.equal(
-    mock.mock.calls[0].arguments.at(-1),
+    mock.mock.calls[0].arguments[2],
     0
+  );
+
+  assert.equal(
+    mock.mock.calls[0].arguments[3],
+    adminId
   );
 });
 

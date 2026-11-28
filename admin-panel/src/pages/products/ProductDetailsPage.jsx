@@ -93,10 +93,21 @@ function DetailsLoader({ id }) {
   }
 
   return (
-    <ProductReadOnlyDetails
-      product={product}
-      onCompleted={refresh}
-    />
+    <>
+      <div className="readonly-navigation">
+        <Link
+          to={`/products/${product._id}/variants`}
+          className="product-button product-button-secondary"
+        >
+          Manage Variants
+        </Link>
+      </div>
+
+      <ProductReadOnlyDetails
+        product={product}
+        onCompleted={refresh}
+      />
+    </>
   );
 }
 

@@ -18,7 +18,7 @@ import {
   productEditPath
 } from "../../utils/productRouting";
 
-import { paiseToRupees } from "../../utils/productPricing";
+import { displayProductPrice } from "../../utils/variantListPresentation";
 
 import {
   productDetailsPath
@@ -43,14 +43,6 @@ import {
 import "../../styles/products.css";
 import "../../styles/product-list.css";
 import "../../styles/product-readonly.css";
-
-function price(value) {
-  try {
-    return `₹${paiseToRupees(value)}`;
-  } catch {
-    return "—";
-  }
-}
 
 export default function ProductListPage() {
   const [searchInput, setSearchInput] = useState("");
@@ -196,7 +188,7 @@ export default function ProductListPage() {
           >
             <input
               aria-label="Search products"
-              placeholder="Search name, SKU or brand..."
+              placeholder="Search name, product/variant SKU or brand..."
               value={searchInput}
               maxLength={100}
               onChange={event =>
@@ -307,12 +299,17 @@ export default function ProductListPage() {
                             <div>
                               <strong>{item.name}</strong>
                               <small>{item.brandName || item.slug}</small>
+                              <small>
+                                {item.productType === "variable"
+                                  ? `Variable · ${item.variantSummary?.variantCount ?? 0} variants`
+                                  : "Simple product"}
+                              </small>
                             </div>
                           </div>
                         </td>
                         <td>{item.sku}</td>
                         <td>{item.categoryId?.name || "—"}</td>
-                        <td>{price(item.sellingPrice)}</td>
+                        <td>{displayProductPrice(item)}</td>
                         <td>
                           <ProductInventoryStatus
                             product={item}
