@@ -9,7 +9,8 @@
     "dev": "node --watch src/server.js",
     "test:db": "node scripts/test-database.js",
     "test:db:permissions": "node scripts/test-database-permissions.js",
-    "test:lambda": "node scripts/test-lambda.js"
+    "test:lambda": "node scripts/test-lambda.js",
+    "test:db:isolation": "node scripts/test-database-isolation.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
