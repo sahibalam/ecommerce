@@ -1,5 +1,13 @@
-import { useCallback } from "react";
 import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState
+} from "react";
+
+import {
+  Link,
+  useNavigate,
   useParams,
   useSearchParams
 } from "react-router-dom";
@@ -7,6 +15,7 @@ import {
 import catalogService from "../services/catalogService";
 import useCatalogQuery from "../hooks/useCatalogQuery";
 import ProductCard from "../components/product/ProductCard";
+import ShopFilters from "../components/shop/ShopFilters";
 
 import {
   LoadingState,
@@ -14,96 +23,328 @@ import {
   EmptyState
 } from "../components/common/AsyncState";
 
+import {
+  SORT_OPTIONS,
+  readShopFilters,
+  buildProductQuery,
+  buildShopParams,
+  getActiveFilters,
+  removeShopFilter,
+  validSlug
+} from "../utils/shopFilters";
+
+import { loadCatalogOptions } from "../utils/shopCatalog";
+
+function ShopSearch({ value, onSearch }) {
+  const [search, setSearch] = useState(value);
+
+  return (
+    <form
+      className="shop-search-form"
+      role="search"
+      onSubmit={event => {
+        event.preventDefault();
+        onSearch(search.trim().slice(0, 100));
+      }}
+    >
+      <input
+        type="search"
+        aria-label="Search shop products"
+        placeholder="Search beauty products..."
+        maxLength={100}
+        value={search}
+        onChange={event => setSearch(event.target.value)}
+      />
+      <button className="button" type="submit">Search</button>
+    </form>
+  );
+}
+
 export default function ProductsPage({ type = "all" }) {
   const { slug } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const dialogRef = useRef(null);
+  const filterButtonRef = useRef(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [filterRevision, setFilterRevision] = useState(0);
 
-  const search = searchParams.get("q")?.trim() || "";
+  const filters = useMemo(
+    () => readShopFilters(searchParams, type, slug),
+    [searchParams, type, slug]
+  );
 
-  const rawPage = Number(searchParams.get("page") || 1);
-
-  const page = Number.isSafeInteger(rawPage) &&
-    rawPage >= 1 && rawPage <= 1000
-    ? rawPage
-    : 1;
+  const invalidRoute =
+    (type === "category" || type === "collection") &&
+    !validSlug(slug);
 
   const loader = useCallback(signal => {
-    const params = { page, limit: 20 };
+    if (invalidRoute) return Promise.resolve(null);
 
-    if (type === "category") params.category = slug;
-    if (type === "collection") params.collection = slug;
-    if (type === "search" && search) params.search = search;
+    return catalogService.getProducts(
+      buildProductQuery(filters),
+      signal
+    );
+  }, [filters, invalidRoute]);
 
-    return catalogService.getProducts(params, signal);
-  }, [type, slug, search, page]);
+  const catalogLoader = useCallback(async signal => {
+    const [categories, collections] = await Promise.all([
+      loadCatalogOptions(catalogService.getCategories, signal),
+      loadCatalogOptions(catalogService.getCollections, signal)
+    ]);
 
-  const { data, loading, error, retry } =
-    useCatalogQuery(loader);
+    return { categories, collections };
+  }, []);
 
-  function changePage(next) {
-    const params = new URLSearchParams(searchParams);
-    params.set("page", String(next));
-    setSearchParams(params);
+  const products = useCatalogQuery(loader);
+  const catalog = useCatalogQuery(catalogLoader);
+
+  const categories = catalog.data?.categories || [];
+  const collections = catalog.data?.collections || [];
+
+  const active = getActiveFilters(filters, categories, collections);
+
+  const filterKey = `${buildShopParams(filters)}:${filterRevision}`;
+
+  function closeMobile() {
+    dialogRef.current?.close();
+  }
+
+  function openMobile() {
+    if (dialogRef.current && !dialogRef.current.open) {
+      dialogRef.current.showModal();
+      setMobileOpen(true);
+    }
+  }
+
+  function changeFilters(next) {
+    const params = buildShopParams(next);
+    const query = params.toString();
+
+    setFilterRevision(value => value + 1);
+    navigate(`/products${query ? `?${query}` : ""}`);
+  }
+
+  function clearFilters() {
+    setFilterRevision(value => value + 1);
+    navigate("/products");
+    closeMobile();
+  }
+
+  function changePage(page) {
+    changeFilters({ ...filters, page });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  const filterProps = {
+    filters,
+    categories,
+    collections,
+    catalogLoading: catalog.loading,
+    catalogError: catalog.error,
+    onCatalogRetry: catalog.retry,
+    onChange: changeFilters,
+    onClear: clearFilters
+  };
+
+  const category = categories.find(item => item.slug === filters.category);
+  const collection = collections.find(item => item.slug === filters.collection);
+
+  const title = filters.search
+    ? `Search results for "${filters.search}"`
+    : category?.name || collection?.name ||
+      (filters.category || filters.collection).replaceAll("-", " ") ||
+      "Shop our collection";
+
+  const data = products.data;
+
+  if (invalidRoute) {
+    return (
+      <section className="section">
+        <EmptyState
+          title="Collection or category not found"
+          message="Explore our complete product range."
+        />
+        <Link className="button" to="/products">Shop all products</Link>
+      </section>
+    );
   }
 
   return (
-    <section className="section">
-      <h1>
-        {type === "search"
-          ? `Search: ${search || "All products"}`
-          : slug
-            ? slug.replaceAll("-", " ")
-            : "All products"}
-      </h1>
+    <section className="shop-page">
+      <nav className="shop-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/products">Shop</Link>
+        {(filters.category || filters.collection || filters.search) && (
+          <>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{title}</span>
+          </>
+        )}
+      </nav>
 
-      {loading && <LoadingState />}
+      <div className="shop-banner">
+        <span className="section-eyebrow">DISCOVER YOUR BEAUTY ESSENTIALS</span>
+        <h1>{title}</h1>
+        <p>{category?.description || collection?.description ||
+          "Find your favourites and explore our beauty collection."}</p>
+      </div>
 
-      {error && (
-        <ErrorState message={error} onRetry={retry} />
-      )}
+      <div className="shop-layout">
+        <aside className="shop-desktop-filters" aria-label="Product filters">
+          <ShopFilters key={filterKey} {...filterProps} />
+        </aside>
 
-      {data && (
-        <>
-          <p>{data.pagination.total} products</p>
+        <div className="shop-results">
+          <ShopSearch
+            key={filters.search}
+            value={filters.search}
+            onSearch={search => changeFilters({ ...filters, search, page: 1 })}
+          />
 
-          {data.items.length ? (
-            <div className="product-grid">
-              {data.items.map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                />
-              ))}
-            </div>
-          ) : <EmptyState />}
-
-          <div className="pagination">
+          <div className="shop-toolbar">
             <button
-              disabled={page <= 1}
-              onClick={() => changePage(page - 1)}
+              ref={filterButtonRef}
+              type="button"
+              className="shop-mobile-filter-button"
+              onClick={openMobile}
+              aria-haspopup="dialog"
+              aria-expanded={mobileOpen}
             >
-              Previous
+              Filters {active.length > 0 && `(${active.length})`}
             </button>
 
-            <span>
-              Page {page} of {Math.max(
-                1,
-                data.pagination.totalPages
-              )}
-            </span>
+            <p className="shop-result-count" aria-live="polite">
+              {data
+                ? `${data.pagination.total} ${data.pagination.total === 1 ? "product" : "products"}`
+                : products.loading ? "Loading products..." : ""}
+            </p>
 
-            <button
-              disabled={
-                page >= data.pagination.totalPages ||
-                page >= 1000
-              }
-              onClick={() => changePage(page + 1)}
-            >
-              Next
-            </button>
+            <label className="shop-sort">
+              <span>Sort by</span>
+              <select
+                value={filters.sort}
+                onChange={event => changeFilters({
+                  ...filters,
+                  sort: event.target.value,
+                  page: 1
+                })}
+              >
+                {SORT_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        </>
-      )}
+
+          {active.length > 0 && (
+            <div className="shop-active-filters" aria-label="Applied filters">
+              {active.map(item => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="shop-filter-chip"
+                  aria-label={`Remove ${item.label} filter`}
+                  onClick={() => changeFilters(removeShopFilter(filters, item.key))}
+                >
+                  {item.label} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+
+              <button type="button" className="shop-text-button" onClick={clearFilters}>
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {products.loading && <LoadingState />}
+
+          {products.error && (
+            <ErrorState message={products.error} onRetry={products.retry} />
+          )}
+
+          {data && (
+            <>
+              {data.items.length > 0 ? (
+                <div className="product-grid shop-product-grid">
+                  {data.items.map(product => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              ) : (
+                <div className="shop-empty-results">
+                  <EmptyState
+                    title="No matching products"
+                    message="Try another search or adjust your filters."
+                  />
+
+                  {active.length > 0 && (
+                    <button className="button" onClick={clearFilters}>
+                      Clear filters
+                    </button>
+                  )}
+
+                  {filters.page > 1 && (
+                    <button className="button" onClick={() => changePage(1)}>
+                      Return to first page
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {(data.pagination.totalPages > 1 || filters.page > 1) && (
+                <nav className="pagination shop-pagination" aria-label="Product pages">
+                  <button
+                    disabled={filters.page <= 1}
+                    onClick={() => changePage(filters.page - 1)}
+                  >
+                    Previous
+                  </button>
+
+                  <span>
+                    Page {filters.page} of {Math.max(1, data.pagination.totalPages)}
+                  </span>
+
+                  <button
+                    disabled={filters.page >= data.pagination.totalPages || filters.page >= 1000}
+                    onClick={() => changePage(filters.page + 1)}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <dialog
+        ref={dialogRef}
+        className="shop-mobile-dialog"
+        aria-label="Product filters"
+        onClose={() => {
+          setMobileOpen(false);
+          filterButtonRef.current?.focus();
+        }}
+      >
+        <div className="shop-drawer-heading">
+          <strong>Refine your search</strong>
+          <button type="button" onClick={closeMobile} aria-label="Close filters">
+            ×
+          </button>
+        </div>
+
+        {mobileOpen && (
+          <ShopFilters
+            key={filterKey}
+            {...filterProps}
+            onApply={closeMobile}
+          />
+        )}
+      </dialog>
     </section>
   );
 }

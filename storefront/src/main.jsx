@@ -5,6 +5,7 @@ import { brand } from "./config/brand";
 import "./styles/global.css";
 import "./styles/storefront-design.css";
 import "./styles/product-footer.css";
+import "./styles/shop.css";
 
 document.title = brand.appName;
 
