@@ -10,7 +10,14 @@
     "test:db": "node scripts/test-database.js",
     "test:db:permissions": "node scripts/test-database-permissions.js",
     "test:lambda": "node scripts/test-lambda.js",
-    "test:db:isolation": "node scripts/test-database-isolation.js"
+    "test:db:isolation": "node scripts/test-database-isolation.js",
+    "db:init:admin": "node scripts/init-admin-database.js",
+    "test:admin-auth": "node scripts/test-admin-auth.js",
+    "admin:create-owner": "node scripts/create-owner.js",
+    "test:admin-password": "node scripts/test-admin-password.js",
+    "test:lambda:admin": "node scripts/test-lambda-admin-auth.js",
+    "test:production-config": "node scripts/test-production-config.js",
+    "test:admin-concurrency": "node scripts/test-admin-password-concurrency.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

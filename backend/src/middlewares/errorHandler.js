@@ -1,3 +1,4 @@
+
 function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err);
@@ -13,7 +14,10 @@ function errorHandler(err, req, res, next) {
       : 500;
 
   if (statusCode >= 500) {
-    console.error("API Error:", err);
+    console.error("API Error:", {
+      statusCode,
+      category: "UNHANDLED_SERVER_ERROR"
+    });
   }
 
   return res.status(statusCode).json({
