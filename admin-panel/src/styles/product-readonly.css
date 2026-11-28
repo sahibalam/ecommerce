@@ -1,0 +1,132 @@
+.readonly-navigation,
+.readonly-list-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.readonly-navigation {
+  margin-bottom: 20px;
+}
+
+.readonly-overview,
+.readonly-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.readonly-overview > div,
+.readonly-detail {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.readonly-overview small,
+.readonly-detail dt {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.readonly-overview strong {
+  color: #173b50;
+  font-size: 21px;
+}
+
+.readonly-detail dd {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.readonly-text-detail {
+  margin-top: 18px;
+}
+
+.readonly-text-detail h3 {
+  font-size: 14px;
+  color: #173b50;
+  margin: 0 0 8px;
+}
+
+.readonly-text-detail p {
+  color: #475569;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.readonly-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.readonly-tags span {
+  background: #eef4f7;
+  color: #173b50;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.readonly-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.readonly-gallery-card {
+  margin: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.readonly-gallery-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.readonly-gallery-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.readonly-gallery-card figcaption {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.readonly-gallery-card figcaption small {
+  color: #64748b;
+}
+
+@media (max-width: 650px) {
+  .readonly-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .readonly-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -25,4 +25,6 @@ router.use(
   createCatalogRouter("collections")
 );
 
+router.use("/admin/products", require("./adminProduct.routes"));
+
 module.exports = router;

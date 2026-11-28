@@ -1,3 +1,4 @@
+const Product = require("../models/Product");
 const Category = require("../models/Category");
 const Collection = require("../models/Collection");
 
@@ -246,8 +247,23 @@ async function remove(type, id) {
       }
     }
 
-    // Product dependency checks will be added
-    // when the Product model is implemented.
+    const dependencyFilter = type === "categories"
+      ? { categoryId: id }
+      : { collectionIds: id };
+
+    const hasProducts = await Product
+      .exists(dependencyFilter)
+      .session(session);
+
+    if (hasProducts) {
+      throw new CatalogError(
+        409,
+        type === "categories"
+          ? "CATEGORY_HAS_PRODUCTS"
+          : "COLLECTION_HAS_PRODUCTS",
+        "Move or remove linked products before deleting this record"
+      );
+    }
 
     await Model.deleteOne(
       { _id: id },

@@ -11,6 +11,11 @@ import {
 import useAuth from "../hooks/useAuth";
 import branding from "../config/branding";
 
+import {
+  navigationRegistry,
+  getLogoutDecision
+} from "../utils/navigationRegistry";
+
 export default function AdminHeader({
   onToggleSidebar,
   sidebarExpanded
@@ -22,6 +27,27 @@ export default function AdminHeader({
 
   async function handleLogout() {
     if (submitting) return;
+
+    const decision = getLogoutDecision(
+      navigationRegistry.getState()
+    );
+
+    if (decision === "blocked") {
+      setError(
+        "Please wait for the current product operation to finish before signing out."
+      );
+
+      return;
+    }
+
+    if (
+      decision === "confirm" &&
+      !window.confirm(
+        "You have unsaved changes or an unconfirmed operation. Sign out anyway?"
+      )
+    ) {
+      return;
+    }
 
     setSubmitting(true);
     setError("");

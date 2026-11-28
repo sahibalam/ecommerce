@@ -1,0 +1,112 @@
+.product-deletion-zone {
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.product-deletion-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #b91c1c;
+}
+
+.product-deletion-heading svg,
+.product-delete-warning svg {
+  flex-shrink: 0;
+}
+
+.product-deletion-heading p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.product-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 10px 16px;
+  border: 1px solid #b91c1c;
+  border-radius: 7px;
+  background: #b91c1c;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.product-delete-button:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.product-delete-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.product-delete-confirmation {
+  background: #fff7f7;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.product-delete-confirmation p {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.product-delete-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b91c1c;
+}
+
+.product-delete-label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.product-delete-label input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: white;
+  padding: 11px;
+  font: inherit;
+}
+
+.product-delete-label input:focus {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+.product-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 650px) {
+  .product-delete-actions {
+    flex-direction: column;
+  }
+
+  .product-delete-actions button {
+    width: 100%;
+  }
+}

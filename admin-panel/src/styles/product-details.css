@@ -1,0 +1,151 @@
+.product-detail-list {
+  display: grid;
+  gap: 12px;
+}
+
+.product-detail-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.product-detail-list-heading small {
+  color: #64748b;
+}
+
+.product-detail-suggestions,
+.product-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.product-detail-option {
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  background: #fff;
+  color: #475569;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.product-detail-option.is-selected {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-color: #0d9488;
+}
+
+.product-detail-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.product-detail-input-row {
+  display: flex;
+  gap: 10px;
+}
+
+.product-detail-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.product-detail-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.product-detail-tag button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  padding: 3px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.product-detail-tag button:hover {
+  color: #dc2626;
+}
+
+.product-seo-preview {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+
+.product-seo-preview-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.product-seo-url {
+  color: #475569;
+  font-size: 12px;
+}
+
+.product-seo-title {
+  color: #1a0dab;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.product-seo-description {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.product-visibility-option {
+  display: grid;
+  gap: 5px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.product-visibility-option small {
+  color: #64748b;
+  font-size: 12px;
+  padding-left: 25px;
+}
+
+@media (max-width: 600px) {
+  .product-detail-input-row {
+    gap: 6px;
+  }
+
+  .product-seo-preview {
+    padding: 14px;
+  }
+}

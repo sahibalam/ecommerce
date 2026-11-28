@@ -1,0 +1,205 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  Beauty E-commerce development storage and
+  restricted local development IAM identity.
+
+Parameters:
+
+  BucketName:
+    Type: String
+
+  DevelopmentUserName:
+    Type: String
+    Default: BeautyEcommerceLocalDevelopment
+
+  AdminOrigin:
+    Type: String
+    Default: http://localhost:5174
+
+Resources:
+
+  AssetBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+
+    Properties:
+
+      BucketName: !Ref BucketName
+
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+      VersioningConfiguration:
+        Status: Enabled
+
+      CorsConfiguration:
+        CorsRules:
+          - Id: DevelopmentAdminUploads
+            AllowedOrigins:
+              - !Ref AdminOrigin
+            AllowedMethods:
+              - POST
+              - GET
+              - HEAD
+            AllowedHeaders:
+              - Content-Type
+              - x-amz-*
+            ExposedHeaders:
+              - ETag
+            MaxAge: 300
+
+      LifecycleConfiguration:
+        Rules:
+
+          - Id: ExpirePendingUploads
+            Status: Enabled
+            Prefix: uploads/pending/
+            ExpirationInDays: 1
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+
+          - Id: ExpireOldObjectVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+
+          - Id: RemoveExpiredDeleteMarkers
+            Status: Enabled
+            ExpiredObjectDeleteMarker: true
+
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+      Tags:
+        - Key: Project
+          Value: beauty-ecommerce
+        - Key: Environment
+          Value: development
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  AssetBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+
+    Properties:
+
+      Bucket: !Ref AssetBucket
+
+      PolicyDocument:
+        Version: '2012-10-17'
+
+        Statement:
+
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt AssetBucket.Arn
+              - !Sub '${AssetBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  DevelopmentUser:
+    Type: AWS::IAM::User
+
+    Properties:
+
+      UserName: !Ref DevelopmentUserName
+
+      Path: /beauty-ecommerce/
+
+      Tags:
+        - Key: Project
+          Value: beauty-ecommerce
+        - Key: Environment
+          Value: development
+
+      Policies:
+
+        - PolicyName: BeautyEcommerceDevStorageAccess
+
+          PolicyDocument:
+
+            Version: '2012-10-17'
+
+            Statement:
+
+              - Sid: ReadDevelopmentBucketConfiguration
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketVersioning
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetBucketCORS
+                  - s3:GetLifecycleConfiguration
+                Resource:
+                  - !GetAtt AssetBucket.Arn
+
+              - Sid: ListProjectAssetPrefixes
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt AssetBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix:
+                      - 'products/*'
+                      - 'categories/*'
+                      - 'collections/*'
+                      - 'branding/*'
+                      - 'uploads/pending/*'
+
+              - Sid: ManageDevelopmentAssets
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub '${AssetBucket.Arn}/products/*'
+                  - !Sub '${AssetBucket.Arn}/categories/*'
+                  - !Sub '${AssetBucket.Arn}/collections/*'
+                  - !Sub '${AssetBucket.Arn}/branding/*'
+                  - !Sub '${AssetBucket.Arn}/uploads/pending/*'
+
+Outputs:
+
+  BucketName:
+    Description: Development asset bucket
+    Value: !Ref AssetBucket
+
+  BucketArn:
+    Description: Development bucket ARN
+    Value: !GetAtt AssetBucket.Arn
+
+  DevelopmentUserName:
+    Description: Restricted local development user
+    Value: !Ref DevelopmentUser
+
+  DevelopmentUserArn:
+    Description: Restricted IAM identity ARN
+    Value: !GetAtt DevelopmentUser.Arn
+
+  StorageRegion:
+    Description: AWS storage region
+    Value: !Ref AWS::Region

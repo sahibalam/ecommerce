@@ -43,8 +43,7 @@ app.use(
 
     allowedHeaders: [
       "Content-Type",
-      "Authorization"
-    ]
+      "Authorization", "X-Product-Version"]
   })
 );
 

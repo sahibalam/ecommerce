@@ -1,7 +1,14 @@
-import CatalogPage from "./pages/catalog/CatalogPage";
+import { lazy, Suspense } from "react";
+
+
+
+
+
 import {
-  BrowserRouter,
-  Routes,
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
+  Outlet,
   Route,
   Navigate
 } from "react-router-dom";
@@ -13,21 +20,35 @@ import PublicRoute from "./routes/PublicRoute";
 
 import AdminLayout from "./layouts/AdminLayout";
 import LoginPage from "./pages/auth/LoginPage";
-import DashboardPage from "./pages/dashboard/DashboardPage";
+
 import ModulePage from "./pages/shared/ModulePage";
-import SettingsPage from "./pages/settings/SettingsPage";
+
 
 import navigation from "./config/navigation";
+
+const CatalogPage = lazy(() => import("./pages/catalog/CatalogPage"));
+const ProductCreatePage = lazy(() => import("./pages/products/ProductCreatePage"));
+const ProductListPage = lazy(() => import("./pages/products/ProductListPage"));
+const ProductEditPage = lazy(() => import("./pages/products/ProductEditPage"));
+const ProductDetailsPage = lazy(() => import("./pages/products/ProductDetailsPage"));
+const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
+const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 
 const modules = navigation
   .flatMap(group => group.items)
   .filter(item => item.path !== "/dashboard");
 
-export default function App() {
+function AuthRoot() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<AuthRoot />}>
           <Route
             path="/"
             element={<Navigate to="/dashboard" replace />}
@@ -44,12 +65,29 @@ export default function App() {
                 element={<DashboardPage />}
               />
 
+              <Route
+                path="/products/new"
+                element={<ProductCreatePage />}
+              />
+
+              <Route
+                path="/products/:id/edit"
+                element={<ProductEditPage />}
+              />
+
+              <Route
+                path="/products/:id"
+                element={<ProductDetailsPage />}
+              />
+
               {modules.map(item => (
                 <Route
                   key={item.path}
                   path={item.path}
                   element={
-    item.path === "/settings"
+    item.path === "/products"
+      ? <ProductListPage />
+      : item.path === "/settings"
       ? <SettingsPage />
       : item.path === "/categories" ? (
     <CatalogPage key="categories" type="categories" />
@@ -68,8 +106,24 @@ export default function App() {
             path="*"
             element={<Navigate to="/dashboard" replace />}
           />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    </Route>
+  )
+);
+
+export default function App() {
+  return (
+    <Suspense fallback={
+      <div
+        role="status"
+        style={{
+          padding: "32px",
+          textAlign: "center"
+        }}
+      >
+        Loading page...
+      </div>
+    }>
+      <RouterProvider router={router} />
+    </Suspense>
   );
 }
