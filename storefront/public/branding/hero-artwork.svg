@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 640 620"
+     fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="620"
+                    gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9EDE2"/>
+      <stop offset="1" stop-color="#B8C8AE"/>
+    </linearGradient>
+
+    <linearGradient id="bottle" x1="0" y1="0" x2="150" y2="0">
+      <stop stop-color="#53351D"/>
+      <stop offset=".5" stop-color="#A67842"/>
+      <stop offset="1" stop-color="#63401E"/>
+    </linearGradient>
+
+    <linearGradient id="gold" x1="0" y1="0" x2="110" y2="0">
+      <stop stop-color="#96743F"/>
+      <stop offset=".5" stop-color="#E4C995"/>
+      <stop offset="1" stop-color="#A98548"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="620" fill="url(#bg)"/>
+
+  <circle cx="460" cy="165" r="128"
+          fill="#F7F5EA" opacity=".65"/>
+
+  <path d="M70 480 Q115 250 230 90"
+        stroke="#637C57" stroke-width="5"/>
+
+  <g fill="#79936D">
+    <path d="M128 330 Q20 310 28 225 Q126 230 128 330Z"/>
+    <path d="M152 275 Q240 160 265 248 Q212 310 152 275Z"/>
+    <path d="M181 212 Q70 178 109 115 Q187 140 181 212Z"/>
+    <path d="M209 153 Q255 55 309 84 Q294 165 209 153Z"/>
+  </g>
+
+  <ellipse cx="338" cy="540" rx="235" ry="45"
+           fill="#6B8062" opacity=".16"/>
+
+  <rect x="120" y="467" width="420" height="100"
+        rx="14" fill="#D5D1BC"/>
+
+  <ellipse cx="330" cy="467" rx="210" ry="33"
+           fill="#F4F0E2"/>
+
+  <g transform="translate(220 115)">
+    <rect x="48" y="0" width="54" height="86"
+          rx="27" fill="#25382B"/>
+
+    <rect x="20" y="64" width="110" height="68"
+          rx="8" fill="url(#gold)"/>
+
+    <rect x="43" y="130" width="64" height="36"
+          fill="#79502B"/>
+
+    <rect x="0" y="153" width="150" height="195"
+          rx="34" fill="url(#bottle)"/>
+
+    <rect x="10" y="200" width="130" height="113"
+          rx="4" fill="#F6F2E5"/>
+
+    <path d="M75 220 Q48 237 75 254 Q102 237 75 220Z"
+          fill="#79936D"/>
+
+    <path d="M75 226V260"
+          stroke="#405C48" stroke-width="2"/>
+
+    <path d="M37 277H113M48 288H102"
+          stroke="#A8B89A" stroke-width="2"/>
+  </g>
+
+  <g transform="translate(390 320)">
+    <rect x="0" y="25" width="142" height="108"
+          rx="25" fill="#F3EFE2"/>
+
+    <rect x="-5" y="0" width="152" height="45"
+          rx="12" fill="#405C48"/>
+
+    <path d="M40 76H102M50 89H92"
+          stroke="#A8B89A" stroke-width="3"/>
+  </g>
+</svg>

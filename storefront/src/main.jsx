@@ -3,12 +3,21 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { brand } from "./config/brand";
 import "./styles/global.css";
+import "./styles/storefront-design.css";
+import "./styles/product-footer.css";
 
 document.title = brand.appName;
 
 for (const [name, value] of Object.entries(brand.theme)) {
   document.documentElement.style.setProperty(
     `--color-${name}`,
+    value
+  );
+}
+
+for (const [name, value] of Object.entries(brand.typography)) {
+  document.documentElement.style.setProperty(
+    `--font-${name}`,
     value
   );
 }
