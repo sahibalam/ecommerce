@@ -32,6 +32,11 @@ function isValidOrigin(origin, production) {
   }
 }
 const envSchema = z.object({
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform(value => value === "true"),
+
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
@@ -178,6 +183,8 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
     const production =
     data.NODE_ENV === "production";
 
+  const demo = production && data.DEMO_MODE;
+
   const globalOrigins =
     parseOrigins(data.CORS_ORIGINS);
 
@@ -290,6 +297,29 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
     );
   }
 
+  if (data.DEMO_MODE && !production) {
+    addIssue(
+      "DEMO_MODE",
+      "Demo mode requires production runtime"
+    );
+  }
+
+  if (demo) {
+    if (!data.CUSTOMER_JWT_SECRET) {
+      addIssue(
+        "CUSTOMER_JWT_SECRET",
+        "Customer authentication required in demo mode"
+      );
+    }
+
+    if (process.env.RAZORPAY_ENABLED !== "false") {
+      addIssue(
+        "RAZORPAY_ENABLED",
+        "Payments must be disabled in demo mode"
+      );
+    }
+  }
+
   if (production) {
     if (!adminOrigins.length) {
       addIssue(
@@ -312,8 +342,11 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
 
     if (
       !process.env.MONGODB_DB_NAME?.trim() ||
-      /(^|[_-])(dev|development|test|testing)([_-]|$)/i
-        .test(data.MONGODB_DB_NAME) ||
+      (!demo &&
+        /(^|[_-])(dev|development|test|testing)([_-]|$)/i
+          .test(data.MONGODB_DB_NAME)) ||
+      (demo &&
+        data.MONGODB_DB_NAME !== "beauty_ecommerce_dev") ||
       ["admin", "local", "config"].includes(
         data.MONGODB_DB_NAME.toLowerCase()
       )

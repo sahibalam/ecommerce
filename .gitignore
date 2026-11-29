@@ -56,3 +56,8 @@ storefront-test.log
 
 # Historical order image retention backups
 /order-image-retention-backup-*/
+/backend/.serverless/
+/backend/.serverless-artifacts/
+/backend/.serverless-build/
+
+/backend/.env.demo

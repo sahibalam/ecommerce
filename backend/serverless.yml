@@ -1,0 +1,63 @@
+service: beauty-ecommerce
+
+frameworkVersion: '4'
+
+build:
+  esbuild: false
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  architecture: x86_64
+  region: ap-south-1
+  stage: production
+
+  deploymentBucket:
+    name: beauty-ecommerce-deployments-631292869783
+    blockPublicAccess: true
+    serverSideEncryption: AES256
+  memorySize: 1024
+  timeout: 28
+  logRetentionInDays: 14
+
+  iam:
+    role: arn:aws:iam::631292869783:role/BeautyEcommerceLambdaExecutionRole
+
+  httpApi:
+    payload: '2.0'
+
+  environment:
+    NODE_ENV: production
+    DEMO_MODE: 'true'
+    MONGODB_DB_NAME: beauty_ecommerce_dev
+    STORAGE_ENABLED: 'true'
+    STORAGE_REGION: ap-south-1
+    STORAGE_BUCKET: beauty-ecommerce-dev-assets-631292869783
+    STORAGE_ACCOUNT_ID: '631292869783'
+    ADMIN_COOKIE_SECURE: 'true'
+    CUSTOMER_COOKIE_SECURE: 'true'
+    RAZORPAY_ENABLED: 'false'
+    RAZORPAY_MODE: test
+    MONGODB_URI: ${env:MONGODB_URI}
+    ADMIN_JWT_SECRET: ${env:ADMIN_JWT_SECRET}
+    CUSTOMER_JWT_SECRET: ${env:CUSTOMER_JWT_SECRET}
+    CORS_ORIGINS: ${env:CORS_ORIGINS}
+    ADMIN_CORS_ORIGINS: ${env:ADMIN_CORS_ORIGINS}
+    CUSTOMER_CORS_ORIGINS: ${env:CUSTOMER_CORS_ORIGINS}
+    ADMIN_COOKIE_SAME_SITE: ${env:ADMIN_COOKIE_SAME_SITE}
+    CUSTOMER_COOKIE_SAME_SITE: ${env:CUSTOMER_COOKIE_SAME_SITE}
+
+package:
+  artifact: .serverless-artifacts/backend.zip
+
+functions:
+  api:
+    name: beauty-ecommerce-production-api
+    handler: src/handler.handler
+    events:
+      - httpApi:
+          path: /
+          method: '*'
+      - httpApi:
+          path: /{proxy+}
+          method: '*'

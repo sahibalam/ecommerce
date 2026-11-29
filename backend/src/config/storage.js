@@ -117,7 +117,14 @@ function parseStorageConfig(
 
       if (
         /(^|-)(dev|development|test|testing)(-|$)/
-          .test(data.STORAGE_BUCKET)
+          .test(data.STORAGE_BUCKET) &&
+        !(
+          env.DEMO_MODE === true &&
+          data.STORAGE_BUCKET ===
+            "beauty-ecommerce-dev-assets-631292869783" &&
+          data.STORAGE_ACCOUNT_ID === "631292869783" &&
+          data.STORAGE_REGION === "ap-south-1"
+        )
       ) {
         throw new Error(
           "Development bucket prohibited in production"

@@ -29,6 +29,20 @@ const validConfig = {
 
   ADMIN_REFRESH_TOKEN_TTL_SECONDS: "604800",
 
+  CUSTOMER_JWT_SECRET:
+    crypto.randomBytes(64).toString("hex"),
+
+  CUSTOMER_CORS_ORIGINS:
+    "https://shop.example.com",
+
+  CUSTOMER_COOKIE_SECURE: "true",
+
+  CUSTOMER_COOKIE_SAME_SITE: "lax",
+
+  CUSTOMER_ACCESS_TOKEN_TTL_SECONDS: "900",
+
+  CUSTOMER_REFRESH_TOKEN_TTL_SECONDS: "604800",
+
   DNS_SERVERS: ""
 };
 
@@ -37,13 +51,18 @@ function testConfig(label, overrides, expected) {
     process.execPath,
     [
       "-e",
-      'require("./src/config/env")'
+      'require("dotenv").config = () => ({ parsed: {} }); require("./src/config/env")'
     ],
     {
       cwd: process.cwd(),
 
       env: {
-        ...process.env,
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(([key]) =>
+            ["PATH", "SYSTEMROOT", "WINDIR", "TEMP",
+             "TMP", "COMSPEC"].includes(key.toUpperCase())
+          )
+        ),
         ...validConfig,
         ...overrides
       },
@@ -61,7 +80,7 @@ function testConfig(label, overrides, expected) {
   assert.equal(
     result.status === 0,
     expected,
-    label
+    label + " (exit status: " + result.status + ")"
   );
 
   console.log(label + ": PASS");
@@ -176,9 +195,77 @@ testConfig(
     CORS_ORIGINS:
       "http://localhost:5173,http://localhost:5174",
     ADMIN_CORS_ORIGINS:
-      "http://localhost:5174"
+      "http://localhost:5174",
+    CUSTOMER_CORS_ORIGINS:
+      "http://localhost:5173",
+    CUSTOMER_COOKIE_SECURE: "false"
   },
   true
+);
+
+
+testConfig(
+  "Insecure Production Customer Cookie Rejection",
+  { CUSTOMER_COOKIE_SECURE: "false" },
+  false
+);
+
+testConfig(
+  "Overlapping Customer And Admin Origin Rejection",
+  {
+    CUSTOMER_CORS_ORIGINS:
+      "https://admin.example.com"
+  },
+  false
+);
+
+testConfig(
+  "Customer Origin Outside Allowlist Rejection",
+  {
+    CUSTOMER_CORS_ORIGINS:
+      "https://unknown.example.com"
+  },
+  false
+);
+
+testConfig(
+  "Missing Customer Origin Rejection",
+  { CUSTOMER_CORS_ORIGINS: "" },
+  false
+);
+
+testConfig(
+  "Shared Admin And Customer JWT Secret Rejection",
+  {
+    CUSTOMER_JWT_SECRET:
+      validConfig.ADMIN_JWT_SECRET
+  },
+  false
+);
+
+testConfig(
+  "Invalid Customer JWT Secret Rejection",
+  { CUSTOMER_JWT_SECRET: "invalid-secret" },
+  false
+);
+
+testConfig(
+  "Invalid Customer Token Lifetime Rejection",
+  {
+    CUSTOMER_ACCESS_TOKEN_TTL_SECONDS: "3600",
+    CUSTOMER_REFRESH_TOKEN_TTL_SECONDS: "3600"
+  },
+  false
+);
+
+testConfig(
+  "Insecure Customer SameSite None Rejection",
+  {
+    NODE_ENV: "development",
+    CUSTOMER_COOKIE_SECURE: "false",
+    CUSTOMER_COOKIE_SAME_SITE: "none"
+  },
+  false
 );
 
 console.log(
