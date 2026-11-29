@@ -1,8 +1,8 @@
 .premium-product-detail {
-  --pd-green: #3d5945;
-  --pd-border: #dce2d8;
-  --pd-soft: #e7ece3;
-  --pd-muted: #647068;
+  --pd-green: var(--color-primary, #3d5945);
+  --pd-border: var(--color-border, #dce2d8);
+  --pd-soft: var(--color-soft, #e7ece3);
+  --pd-muted: var(--color-muted, #647068);
   padding-top: 32px;
   padding-bottom: 72px;
 }
@@ -153,7 +153,7 @@
 }
 
 .pd-purchase h1 {
-  font-family: Georgia, serif;
+  font-family: var(--font-heading, Georgia, serif);
   font-weight: 400;
   font-size: clamp(30px, 3.5vw, 48px);
   line-height: 1.15;
@@ -339,7 +339,7 @@
 
 .pd-information h2,
 .pd-related h2 {
-  font-family: Georgia, serif;
+  font-family: var(--font-heading, Georgia, serif);
   font-weight: 400;
   font-size: clamp(25px, 3vw, 36px);
   margin-bottom: 24px;

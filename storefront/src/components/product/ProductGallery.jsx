@@ -4,7 +4,7 @@ import {
   getProductImage
 } from "../../utils/productSelection";
 
-function GalleryImage({ image, name }) {
+function GalleryImage({ image, name, priority = false }) {
   const [failed, setFailed] = useState(false);
 
   if (!image?.url || failed) {
@@ -20,6 +20,9 @@ function GalleryImage({ image, name }) {
       src={image.url}
       alt={image.altText || name}
       referrerPolicy="no-referrer"
+      decoding="async"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
       onError={() => setFailed(true)}
     />
   );
@@ -45,6 +48,7 @@ export default function ProductGallery({
           key={current?.url || "empty"}
           image={current}
           name={product.name}
+          priority
         />
 
         {current?.url && (

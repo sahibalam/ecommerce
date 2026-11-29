@@ -1,3 +1,4 @@
+import ProductSeo from "../components/seo/ProductSeo";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -37,6 +38,7 @@ function ProductDetailsContent({ product, onRefresh }) {
 
   return (
     <section className="section premium-product-detail">
+      <ProductSeo product={product} />
       <nav
         className="pd-breadcrumb"
         aria-label="Breadcrumb"

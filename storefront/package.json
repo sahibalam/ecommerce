@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview --host localhost --port 4173 --strictPort",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "seo:sitemap": "node scripts/generate-sitemap.js"
   },
   "dependencies": {
     "axios": "^1.21.1",

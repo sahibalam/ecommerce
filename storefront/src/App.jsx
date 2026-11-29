@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import RouteSeo from "./components/seo/RouteSeo";
+import { LoadingState } from "./components/common/AsyncState";
 import {
   BrowserRouter,
   Routes,
@@ -5,14 +8,16 @@ import {
 } from "react-router-dom";
 
 import StorefrontLayout from "./layouts/StorefrontLayout";
-import HomePage from "./pages/HomePage";
-import ProductsPage from "./pages/ProductsPage";
-import ProductDetailsPage from "./pages/ProductDetailsPage";
-import StaticPage from "./pages/StaticPage";
+const HomePage = lazy(() => import("./pages/HomePage"));
+const ProductsPage = lazy(() => import("./pages/ProductsPage"));
+const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage"));
+const StaticPage = lazy(() => import("./pages/StaticPage"));
 
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteSeo />
+      <Suspense fallback={<LoadingState />}>
       <Routes>
         <Route element={<StorefrontLayout />}>
           <Route index element={<HomePage />} />
@@ -93,6 +98,7 @@ export default function App() {
           />
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }
