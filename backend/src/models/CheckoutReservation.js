@@ -29,7 +29,7 @@ const schema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["reserved", "released", "expired"],
+    enum: ["reserved", "released", "expired", "consumed"],
     default: "reserved"
   },
   expiresAt: {

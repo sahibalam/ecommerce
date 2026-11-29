@@ -244,6 +244,20 @@ async function finalizeCheckout(customerId, token, action) {
 }
 
 async function finalizeHold(hold, action, session) {
+  const payment = await require(
+    "../models/PaymentAttempt"
+  ).findOne({
+    checkoutReservationId: hold._id,
+    status: {
+      $nin: ["cancelled", "refunded", "expired_unpaid"]
+    }
+  }).session(session).lean();
+
+  if (payment) {
+    fail(409, "PAYMENT_RECONCILIATION_REQUIRED",
+      "Payment-linked inventory requires reconciliation");
+  }
+
   const desired = action === "expire" ? "expired" : "released";
 
   if (hold.status === desired) return present(hold);
@@ -332,5 +346,6 @@ async function expireDueCheckouts({ limit = 20, dryRun = true } = {}) {
 module.exports = {
   reserveCheckout,
   finalizeCheckout,
-  expireDueCheckouts
+  expireDueCheckouts,
+  finalizeHold
 };

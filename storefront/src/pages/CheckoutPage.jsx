@@ -33,6 +33,20 @@ import DeliveryAddressForm from
 import CheckoutSummary from
   "../components/checkout/CheckoutSummary";
 
+import {
+  startRazorpayPayment,
+  recoverPayment
+} from "../services/razorpayPaymentService";
+
+import {
+  readGuestCart,
+  saveGuestCart
+} from "../utils/cart";
+
+import {
+  hasPendingGuestMerge
+} from "../utils/guestCartMerge";
+
 import "../styles/checkout.css";
 
 export default function CheckoutPage() {
@@ -86,6 +100,60 @@ function CheckoutSession({ customer, authBusy }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(null);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const paymentLock = useRef(false);
+  const recoveryKey =
+    "beauty-commerce:payment-recovery:v1:" +
+    (customer?.id || "guest");
+
+  const [pendingToken, setPendingToken] = useState(() => {
+    const token = sessionStorage.getItem(recoveryKey);
+
+    return /^[a-f0-9]{64}$/.test(token || "")
+      ? token
+      : null;
+  });
+
+  const paymentToken = useRef(pendingToken);
+
+  const guestSnapshotKey = recoveryKey + ":cart";
+
+  function clearRecovery() {
+    sessionStorage.removeItem(recoveryKey);
+    sessionStorage.removeItem(guestSnapshotKey);
+
+    paymentToken.current = null;
+    setPendingToken(null);
+  }
+
+  function clearPurchasedGuestCart() {
+    if (customer) return;
+
+    try {
+      if (hasPendingGuestMerge(localStorage)) return;
+
+      const snapshot =
+        sessionStorage.getItem(guestSnapshotKey);
+
+      if (!snapshot) return;
+
+      const current = JSON.stringify(
+        readGuestCart(localStorage)
+      );
+
+      // Preserve changed carts.
+      if (current === snapshot) {
+        saveGuestCart(localStorage, []);
+      }
+    } catch {
+      // Never discard an unreadable or uncertain cart.
+    }
+  }
+
+  const paymentEnabled =
+    import.meta.env.VITE_RAZORPAY_ENABLED === "true";
 
   const locked = useRef(false);
   const active = useRef(false);
@@ -243,10 +311,255 @@ function CheckoutSession({ customer, authBusy }) {
     }
   }
 
+  async function pay() {
+    if (
+      paymentLock.current ||
+      !validReview ||
+      !paymentEnabled
+    ) return;
+
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentMessage("");
+
+    try {
+      if (pendingToken) return;
+
+      if (!customer) {
+        sessionStorage.setItem(
+          guestSnapshotKey,
+          JSON.stringify(readGuestCart(localStorage))
+        );
+      }
+
+      sessionStorage.setItem(
+        recoveryKey,
+        review.checkout.token
+      );
+
+      paymentToken.current = review.checkout.token;
+      setPendingToken(review.checkout.token);
+
+      const result = await startRazorpayPayment({
+        customer,
+        checkout: review.checkout,
+        email: review.email,
+        address: review.address
+      });
+
+      if (!active.current) return;
+
+      if (result.status === "confirmed") {
+        setConfirmedOrder(result.order);
+        clearPurchasedGuestCart();
+        clearRecovery();
+        await refresh();
+      } else {
+        setPaymentMessage(
+          "Payment not confirmed. Check payment status before trying again."
+        );
+      }
+    } catch {
+      if (active.current) {
+        setPaymentMessage(
+          "Unable to confirm payment. Check payment status before retrying."
+        );
+      }
+    } finally {
+      paymentLock.current = false;
+      if (active.current) setPaymentBusy(false);
+    }
+  }
+
+  async function resumePayment() {
+    if (
+      !paymentToken.current ||
+      paymentLock.current ||
+      !paymentEnabled ||
+      authBusy
+    ) return;
+
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentMessage("");
+
+    try {
+      const token = paymentToken.current;
+
+      const recovered = await recoverPayment(
+        customer,
+        token
+      );
+
+      if (!active.current) return;
+
+      if (
+        recovered.status === "confirmed" &&
+        recovered.order
+      ) {
+        setConfirmedOrder(recovered.order);
+        clearPurchasedGuestCart();
+        clearRecovery();
+        await refresh();
+        return;
+      }
+
+      if (recovered.canRestart === true) {
+        clearRecovery();
+        setReview(null);
+        setError(
+          "Previous payment expired. Review your bag again."
+        );
+        await refresh();
+        return;
+      }
+
+      if (
+        !["created", "not_started"].includes(
+          recovered.status
+        )
+      ) {
+        setPaymentMessage(
+          "Payment requires verification. Please check its status."
+        );
+        return;
+      }
+
+      const result = await startRazorpayPayment({
+        customer,
+        checkout: { token },
+        email,
+        address,
+        resume: true
+      });
+
+      if (!active.current) return;
+
+      if (result.status === "confirmed" && result.order) {
+        setConfirmedOrder(result.order);
+        clearPurchasedGuestCart();
+        clearRecovery();
+        await refresh();
+      } else {
+        setPaymentMessage(
+          "Payment not confirmed. Check status or resume payment."
+        );
+      }
+    } catch {
+      if (active.current) {
+        setPaymentMessage(
+          "Payment cannot be resumed yet. Check its status before retrying."
+        );
+      }
+    } finally {
+      paymentLock.current = false;
+      if (active.current) setPaymentBusy(false);
+    }
+  }
+
+  async function checkPayment() {
+    if (!paymentToken.current || paymentLock.current) return;
+
+    paymentLock.current = true;
+    setPaymentBusy(true);
+
+    try {
+      const result = await recoverPayment(
+        customer,
+        paymentToken.current
+      );
+
+      if (!active.current) return;
+
+      if (result.status === "confirmed" && result.order) {
+        setConfirmedOrder(result.order);
+        clearPurchasedGuestCart();
+        clearRecovery();
+        await refresh();
+      } else if (result.canRestart === true) {
+        clearRecovery();
+        setReview(null);
+        setPaymentMessage("");
+        setError(
+          "Previous payment session closed. Review your cart before continuing."
+        );
+        await refresh();
+      } else {
+        setPaymentMessage(
+          "Payment status: " + result.status
+        );
+      }
+    } catch {
+      if (active.current) {
+        setPaymentMessage(
+          "Payment status unavailable. Please try checking again."
+        );
+      }
+    } finally {
+      paymentLock.current = false;
+      if (active.current) setPaymentBusy(false);
+    }
+  }
+
   const validReview = review &&
     review.fingerprint === fingerprint &&
     !disabled &&
     !authBusy;
+
+  if (confirmedOrder) {
+    return (
+      <section className="checkout-page">
+        <div className="checkout-panel">
+          <h1>Order confirmed</h1>
+          <p>Thank you for your purchase.</p>
+          <strong>{confirmedOrder.orderNumber}</strong>
+          <p>Payment successfully verified.</p>
+          <Link to="/products">Continue shopping</Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (pendingToken) {
+    return (
+      <section className="checkout-page">
+        <div className="checkout-panel">
+          <h1>Payment status</h1>
+
+          <p>
+            A payment session is awaiting confirmation.
+            Check its status before starting another payment.
+          </p>
+
+          {paymentMessage && (
+            <p role="status">{paymentMessage}</p>
+          )}
+
+          <button
+            type="button"
+            className="cart-primary"
+            disabled={paymentBusy || authBusy}
+            onClick={checkPayment}
+          >
+            {paymentBusy
+              ? "Checking payment..."
+              : "Check payment status"}
+          </button>
+
+          {paymentEnabled && (
+            <button
+              type="button"
+              className="checkout-secondary"
+              disabled={paymentBusy || authBusy}
+              onClick={resumePayment}
+            >
+              Resume payment
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   if (loading) {
     return <p className="checkout-page">Loading your bag...</p>;
@@ -308,6 +621,7 @@ function CheckoutSession({ customer, authBusy }) {
               <button
                 type="button"
                 className="checkout-secondary"
+                disabled={paymentBusy || Boolean(paymentMessage)}
                 onClick={() => setReview(null)}
               >
                 Edit delivery details
@@ -316,16 +630,39 @@ function CheckoutSession({ customer, authBusy }) {
               <p className="checkout-notice">
                 Delivery details, product prices and shipping
                 charges validated by the server.
-                Payment is not enabled yet.
+                {paymentEnabled
+                  ? " Secure Razorpay test payment."
+                  : " Payment is not enabled yet."}
               </p>
 
               <button
                 className="cart-primary"
                 type="button"
-                disabled
+                disabled={
+                  !paymentEnabled ||
+                  paymentBusy ||
+                  Boolean(paymentMessage)
+                }
+                onClick={pay}
               >
-                Continue to payment
+                {paymentBusy
+                  ? "Processing..."
+                  : "Continue to payment"}
               </button>
+
+              {paymentMessage && (
+                <div role="status">
+                  <p>{paymentMessage}</p>
+                  <button
+                    type="button"
+                    className="checkout-secondary"
+                    disabled={paymentBusy}
+                    onClick={checkPayment}
+                  >
+                    Check payment status
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={continueToReview}>

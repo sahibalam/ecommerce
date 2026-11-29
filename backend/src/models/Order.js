@@ -1,0 +1,106 @@
+const mongoose = require("mongoose");
+
+const schema = new mongoose.Schema({
+  orderNumber: {
+    type: String,
+    required: true,
+    immutable: true
+  },
+  paymentAttemptId: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    immutable: true
+  },
+  checkoutReservationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    immutable: true
+  },
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    default: null,
+    immutable: true
+  },
+  email: {
+    type: String,
+    required: true
+  },
+  deliveryAddress: {
+    type: mongoose.Schema.Types.Mixed,
+    required: true
+  },
+  items: {
+    type: [mongoose.Schema.Types.Mixed],
+    required: true
+  },
+  subtotal: {
+    type: Number,
+    required: true,
+    validate: Number.isSafeInteger
+  },
+  shippingCharge: {
+    type: Number,
+    required: true,
+    validate: Number.isSafeInteger
+  },
+  totalPayable: {
+    type: Number,
+    required: true,
+    validate: Number.isSafeInteger
+  },
+  currency: {
+    type: String,
+    enum: ["INR"],
+    default: "INR"
+  },
+  paymentStatus: {
+    type: String,
+    enum: ["paid", "refunded"],
+    default: "paid"
+  },
+  status: {
+    type: String,
+    enum: [
+      "confirmed",
+      "processing",
+      "packed",
+      "shipped",
+      "delivered",
+      "cancelled"
+    ],
+    default: "confirmed"
+  },
+  razorpayOrderId: {
+    type: String,
+    required: true,
+    immutable: true
+  },
+  razorpayPaymentId: {
+    type: String,
+    required: true,
+    immutable: true
+  },
+  confirmedAt: {
+    type: Date,
+    required: true
+  }
+}, {
+  collection: "orders",
+  timestamps: true,
+  optimisticConcurrency: true
+});
+
+for (const field of [
+  "orderNumber",
+  "paymentAttemptId",
+  "checkoutReservationId",
+  "razorpayOrderId",
+  "razorpayPaymentId"
+]) {
+  schema.index({ [field]: 1 }, { unique: true });
+}
+
+schema.index({ customerId: 1, createdAt: -1 });
+schema.index({ status: 1, createdAt: -1 });
+
+module.exports = mongoose.model("Order", schema);

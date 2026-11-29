@@ -48,6 +48,8 @@ app.use(
 );
 
 // Request body parsing
+app.use("/api/" + env.API_VERSION + "/webhooks", require("./routes/paymentWebhook.routes"));
+
 app.use(express.json({ limit: "1mb" }));
 
 app.use(
