@@ -1,3 +1,4 @@
+import useCustomerAuth from "../../hooks/useCustomerAuth";
 import { useState } from "react";
 
 import {
@@ -26,6 +27,7 @@ const navigation = [
 
 function HeaderContent() {
   const navigate = useNavigate();
+  const { customer, loading, sessionError } = useCustomerAuth();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -134,8 +136,8 @@ function HeaderContent() {
 
           <Link
             className="icon-button"
-            to="/account"
-            aria-label="My account"
+            to={customer || loading || sessionError ? "/account" : "/login"}
+            aria-label={customer ? "My account" : "Sign in to your account"}
           >
             <UserRound size={22} />
           </Link>

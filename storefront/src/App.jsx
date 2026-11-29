@@ -1,3 +1,6 @@
+import CustomerAuthProvider from "./context/CustomerAuthProvider";
+import CustomerRoute from "./components/auth/CustomerRoute";
+
 import { lazy, Suspense } from "react";
 import RouteSeo from "./components/seo/RouteSeo";
 import { LoadingState } from "./components/common/AsyncState";
@@ -13,9 +16,15 @@ const ProductsPage = lazy(() => import("./pages/ProductsPage"));
 const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage"));
 const StaticPage = lazy(() => import("./pages/StaticPage"));
 
+const LoginPage = lazy(() => import("./pages/account/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/account/RegisterPage"));
+const AccountPage = lazy(() => import("./pages/account/AccountPage"));
+const AccountSecurityPage = lazy(() => import("./pages/account/AccountSecurityPage"));
+
 export default function App() {
   return (
     <BrowserRouter>
+      <CustomerAuthProvider>
       <RouteSeo />
       <Suspense fallback={<LoadingState />}>
       <Routes>
@@ -57,15 +66,31 @@ export default function App() {
             }
           />
 
-          <Route
-            path="account"
-            element={
-              <StaticPage
-                title="My account"
-                message="Customer accounts are coming soon."
-              />
-            }
-          />
+
+          <Route path="login" element={
+            <CustomerRoute guestOnly>
+              <LoginPage />
+            </CustomerRoute>
+          } />
+
+          <Route path="register" element={
+            <CustomerRoute guestOnly>
+              <RegisterPage />
+            </CustomerRoute>
+          } />
+
+          <Route path="account" element={
+            <CustomerRoute>
+              <AccountPage />
+            </CustomerRoute>
+          } />
+
+          <Route path="account/security" element={
+            <CustomerRoute>
+              <AccountSecurityPage />
+            </CustomerRoute>
+          } />
+
 
           <Route
             path="about"
@@ -99,6 +124,7 @@ export default function App() {
         </Route>
       </Routes>
       </Suspense>
+    </CustomerAuthProvider>
     </BrowserRouter>
   );
 }

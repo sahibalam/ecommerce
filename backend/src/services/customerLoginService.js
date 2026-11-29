@@ -34,7 +34,7 @@ function getDummyPasswordHash() {
 
 function invalidCredentials() {
   const error = new Error(
-    "Invalid username or password"
+    "Invalid login credentials"
   );
 
   error.statusCode = 401;
@@ -48,19 +48,26 @@ async function loginCustomer({
   password,
   clientIp
 }) {
-  const normalizedUsername =
+  const identifier =
     typeof username === "string"
       ? username.trim().toLowerCase()
       : "";
 
+  const isEmail = identifier.includes("@");
+
+  const validIdentifier = isEmail
+    ? identifier.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
+    : /^[a-z0-9._-]{3,50}$/.test(identifier);
+
   if (
-    !/^[a-z0-9._-]{3,50}$/.test(normalizedUsername) ||
+    !validIdentifier ||
     typeof password !== "string" ||
     !password.length ||
     Buffer.byteLength(password, "utf8") > 72
   ) {
     const error = new Error(
-      "Valid username and password are required"
+      "Valid username or email and password are required"
     );
 
     error.statusCode = 400;
@@ -83,11 +90,19 @@ async function loginCustomer({
     createRateLimitKey("ip", clientIp)
   );
 
+  const customer = ipLimit.allowed
+    ? await Customer.findOne(
+        isEmail
+          ? { email: identifier }
+          : { username: identifier }
+      ).select("+passwordHash")
+    : null;
+
   const usernameLimit = ipLimit.allowed
     ? await consumeLoginAttempt(
         createRateLimitKey(
-          "username",
-          normalizedUsername
+          customer || !isEmail ? "username" : "email",
+          customer?.username || identifier
         )
       )
     : null;
@@ -111,10 +126,6 @@ async function loginCustomer({
   }
 
   const dummyHash = await getDummyPasswordHash();
-
-  const customer = await Customer.findOne({
-    username: normalizedUsername
-  }).select("+passwordHash");
 
   const passwordMatches = await verifyPassword(
     password,

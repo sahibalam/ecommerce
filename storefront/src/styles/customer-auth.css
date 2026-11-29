@@ -1,0 +1,248 @@
+.customer-auth-section {
+  padding: 64px 20px;
+  display: flex;
+  justify-content: center;
+  min-height: 65vh;
+}
+
+.customer-auth-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #dce2d9);
+  border-radius: 14px;
+  padding: 36px;
+  align-self: flex-start;
+}
+
+.customer-register-card {
+  max-width: 560px;
+}
+
+.customer-auth-card h1,
+.customer-account-heading h1 {
+  font-family: var(--font-heading, Georgia, serif);
+  color: var(--color-primary, #405c48);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 500;
+  margin: 12px 0;
+}
+
+.customer-auth-card p,
+.customer-account-card p {
+  line-height: 1.65;
+}
+
+.customer-auth-card form {
+  display: grid;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.customer-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.customer-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.customer-input-wrap {
+  position: relative;
+}
+
+.customer-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid var(--color-border, #ccd5cb);
+  border-radius: 6px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #202820);
+}
+
+.customer-input-wrap:has(.customer-password-toggle) input {
+  padding-right: 66px;
+}
+
+.customer-password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  color: var(--color-primary, #405c48);
+}
+
+.customer-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.customer-submit {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.customer-switch {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 24px;
+}
+
+.customer-switch a,
+.customer-text-link,
+.customer-back {
+  color: var(--color-primary, #405c48);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.customer-back {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  margin-top: 16px;
+}
+
+.customer-help {
+  color: var(--color-muted, #647067);
+  line-height: 1.5;
+}
+
+.customer-error,
+.customer-notice {
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.customer-error {
+  background: #fff0ef;
+  color: #9d2828;
+}
+
+.customer-notice {
+  background: #edf4e9;
+  color: #315c37;
+}
+
+.customer-account-section {
+  padding-block: 52px;
+}
+
+.customer-account-heading {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.customer-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e3ebdf;
+  color: var(--color-primary, #405c48);
+  margin: 0 auto 20px;
+}
+
+.customer-account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.customer-account-card {
+  padding: 28px;
+  border: 1px solid var(--color-border, #dce2d9);
+  background: var(--color-surface, #fff);
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.customer-account-card > svg {
+  color: var(--color-primary, #405c48);
+}
+
+.customer-account-card h2,
+.customer-security-section h2 {
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.customer-profile-details {
+  display: grid;
+  gap: 8px;
+}
+
+.customer-profile-details dt {
+  font-size: 13px;
+  color: var(--color-muted, #647067);
+}
+
+.customer-profile-details dd {
+  margin: 0 0 8px;
+}
+
+.customer-account-actions,
+.customer-confirmation {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.customer-outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 1px solid var(--color-primary, #405c48);
+  color: var(--color-primary, #405c48);
+  background: transparent;
+  border-radius: 6px;
+}
+
+.customer-security-section {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border, #dce2d9);
+}
+
+.customer-confirmation p {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .customer-auth-section {
+    padding: 28px 16px;
+  }
+
+  .customer-auth-card {
+    padding: 24px 20px;
+  }
+
+  .customer-field-grid,
+  .customer-account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-account-card {
+    padding: 22px;
+  }
+
+  .customer-account-actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+}

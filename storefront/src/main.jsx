@@ -1,3 +1,4 @@
+import "./styles/customer-auth.css";
 import "./styles/product-details.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
