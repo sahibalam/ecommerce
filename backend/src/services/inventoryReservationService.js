@@ -176,11 +176,11 @@ async function applyMovement(
   };
 }
 
-async function reserve(input) {
+async function reserve(input, transaction = null) {
   const data = parse(reserveInput, input);
   const ttl = getReservationDuration();
 
-  return withCatalogTransaction(async session => {
+  const execute = async session => {
     const existing = await Reservation.findOne({
       reservationKey: data.reservationKey
     }).session(session);
@@ -236,13 +236,23 @@ async function reserve(input) {
       inventory,
       alreadyApplied: false
     };
-  });
+  };
+
+  if (transaction) {
+    if (!transaction.inTransaction()) {
+      throw new Error("Active transaction required");
+    }
+
+    return execute(transaction);
+  }
+
+  return withCatalogTransaction(execute);
 }
 
-async function finalize(input, action) {
+async function finalize(input, action, transaction = null) {
   const data = parse(finalizeInput, input);
 
-  return withCatalogTransaction(async session => {
+  const execute = async session => {
     const reservation = await Reservation.findOne({
       reservationKey: data.reservationKey
     }).session(session);
@@ -295,7 +305,17 @@ async function finalize(input, action) {
       inventory,
       alreadyApplied: false
     };
-  });
+  };
+
+  if (transaction) {
+    if (!transaction.inTransaction()) {
+      throw new Error("Active transaction required");
+    }
+
+    return execute(transaction);
+  }
+
+  return withCatalogTransaction(execute);
 }
 
 async function consume(input) {
@@ -329,6 +349,7 @@ async function expireDue({
 
   const items = await Reservation.find({
     status: "active",
+    reservationKey: { $not: /^checkout:/ },
     expiresAt: { $lte: new Date() }
   })
     .sort({ expiresAt: 1, _id: 1 })
@@ -372,7 +393,83 @@ async function expireDue({
   return result;
 }
 
+function validateBatch(items, schema) {
+  if (
+    !Array.isArray(items) ||
+    items.length < 1 ||
+    items.length > 50
+  ) {
+    fail(400, "INVALID_RESERVATION_BATCH", "Invalid reservation batch");
+  }
+
+  const parsed = items.map(item => parse(schema, item));
+
+  const keys = new Set(
+    parsed.map(item => item.reservationKey)
+  );
+
+  if (keys.size !== parsed.length) {
+    fail(400, "DUPLICATE_RESERVATION_KEY", "Duplicate reservation key");
+  }
+
+  return parsed;
+}
+
+async function reserveBatch(items, transaction = null) {
+  const parsed = validateBatch(items, reserveInput);
+
+  const execute = async session => {
+    const results = [];
+
+    for (const item of parsed) {
+      results.push(await reserve(item, session));
+    }
+
+    return results;
+  };
+
+  if (transaction) {
+    if (!transaction.inTransaction()) {
+      throw new Error("Active transaction required");
+    }
+
+    return execute(transaction);
+  }
+
+  return withCatalogTransaction(execute);
+}
+
+async function finalizeBatch(items, action, transaction = null) {
+  if (!["consume", "release", "expire"].includes(action)) {
+    fail(400, "INVALID_RESERVATION_ACTION", "Invalid reservation action");
+  }
+
+  const parsed = validateBatch(items, finalizeInput);
+
+  const execute = async session => {
+    const results = [];
+
+    for (const item of parsed) {
+      results.push(await finalize(item, action, session));
+    }
+
+    return results;
+  };
+
+  if (transaction) {
+    if (!transaction.inTransaction()) {
+      throw new Error("Active transaction required");
+    }
+
+    return execute(transaction);
+  }
+
+  return withCatalogTransaction(execute);
+}
+
 module.exports = {
+  reserveBatch,
+  finalizeBatch,
   reserve,
   consume,
   release,

@@ -82,7 +82,7 @@ function calculateLine(item, product, variant, categoryActive) {
   };
 }
 
-async function quoteCart(items) {
+async function quoteCart(items, session = null) {
   const productIds = [...new Set(
     items.map(item => item.productId)
   )];
@@ -91,32 +91,32 @@ async function quoteCart(items) {
     items.map(item => item.variantId).filter(Boolean)
   )];
 
-  const [products, variants] = await Promise.all([
+  const products = await
     Product.find({ _id: { $in: productIds } })
       .select(
         "name slug brandName status productType categoryId " +
         "sku sellingPrice mrp stockQuantity reservedQuantity " +
         "trackInventory netQuantity images"
       )
-      .lean(),
-    Variant.find({ _id: { $in: variantIds } })
+      .session(session).lean();
+
+  const variants = await Variant.find({ _id: { $in: variantIds } })
       .select(
         "productId isActive sku options sellingPrice mrp " +
         "stockQuantity reservedQuantity netQuantity imageId"
       )
-      .lean()
-  ]);
+      .session(session).lean();
 
   const categories = await Category.find({
     _id: { $in: products.map(product => product.categoryId) }
-  }).select("isActive parentId").lean();
+  }).select("isActive parentId").session(session).lean();
 
   const parents = await Category.find({
     _id: {
       $in: categories.map(category => category.parentId)
         .filter(Boolean)
     }
-  }).select("isActive parentId").lean();
+  }).select("isActive parentId").session(session).lean();
 
   const productMap = new Map(
     products.map(item => [String(item._id), item])
@@ -155,7 +155,7 @@ async function quoteCart(items) {
       item, product, variant, active
     );
 
-    if (active && line.unitPrice !== null) {
+    if (!session && active && line.unitPrice !== null) {
       line.image = await getCartImage(product, variant);
     } else {
       line.image = null;
