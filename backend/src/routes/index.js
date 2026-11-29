@@ -44,4 +44,9 @@ router.use(
   require("./customerAddress.routes")
 );
 
+router.use(
+  "/customer/cart",
+  require("./customerCart.routes")
+);
+
 module.exports = router;

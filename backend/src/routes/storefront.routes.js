@@ -32,4 +32,12 @@ router.get(
   controller.getProduct
 );
 
+router.post(
+  "/cart/quote",
+  require("../middlewares/cartRateLimit").quoteLimiter,
+  require("../middlewares/requireCustomerOrigin"),
+  requireDatabase,
+  require("../controllers/cartController").quote
+);
+
 module.exports = router;

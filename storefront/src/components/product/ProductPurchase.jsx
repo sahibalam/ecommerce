@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import useCart from "../../hooks/useCart";
 import { formatPrice } from "../../utils/formatPrice";
 
 import {
@@ -15,6 +17,18 @@ export default function ProductPurchase({
   onQuantityChange
 }) {
   const details = getPurchaseDetails(product, variant);
+  const navigate = useNavigate();
+  const cart = useCart();
+
+  async function addToBag(buyNow = false) {
+    const added = await cart.add({
+      productId: product.id,
+      variantId: variant?.id || null,
+      quantity
+    });
+
+    if (added && buyNow) navigate("/cart");
+  }
 
   return (
     <div className="pd-purchase">
@@ -144,17 +158,30 @@ export default function ProductPurchase({
       </div>
 
       <div className="pd-purchase-actions">
-        <button type="button" disabled>
-          Add to bag
+        <button
+          type="button"
+          disabled={cart.disabled || !details.inStock}
+          onClick={() => addToBag()}
+        >
+          {cart.busy ? "Please wait..." : "Add to bag"}
         </button>
 
-        <button type="button" disabled>
+        <button
+          type="button"
+          disabled={cart.disabled || !details.inStock}
+          onClick={() => addToBag(true)}
+        >
           Buy now
         </button>
       </div>
 
       <p className="pd-checkout-note">
-        Online purchasing is coming soon.
+        {cart.error || cart.notice || "Delivery calculated at checkout."}
+        {cart.error && (
+          <button type="button" onClick={cart.refresh}>
+            Refresh bag
+          </button>
+        )}
       </p>
 
       {details.sku && (

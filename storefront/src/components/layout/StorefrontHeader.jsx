@@ -1,3 +1,4 @@
+import useCart from "../../hooks/useCart";
 import useCustomerAuth from "../../hooks/useCustomerAuth";
 import { useState } from "react";
 
@@ -26,6 +27,7 @@ const navigation = [
 ];
 
 function HeaderContent() {
+  const { cart } = useCart();
   const navigate = useNavigate();
   const { customer, loading, sessionError } = useCustomerAuth();
 
@@ -148,6 +150,14 @@ function HeaderContent() {
             aria-label="Shopping bag"
           >
             <ShoppingBag size={22} />
+              {cart.itemCount > 0 && (
+                <span
+                  className="header-cart-count"
+                  aria-label={cart.itemCount + " items"}
+                >
+                  {cart.itemCount}
+                </span>
+              )}
           </Link>
         </div>
       </div>

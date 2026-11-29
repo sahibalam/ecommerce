@@ -1,3 +1,5 @@
+import CartProvider from "./context/CartProvider";
+import "./styles/cart.css";
 import CustomerAuthProvider from "./context/CustomerAuthProvider";
 import CustomerRoute from "./components/auth/CustomerRoute";
 
@@ -22,10 +24,13 @@ const AccountPage = lazy(() => import("./pages/account/AccountPage"));
 const AccountSecurityPage = lazy(() => import("./pages/account/AccountSecurityPage"));
 const AddressesPage = lazy(() => import("./pages/account/AddressesPage"));
 
+const CartPage = lazy(() => import("./pages/CartPage"));
+
 export default function App() {
   return (
     <BrowserRouter>
       <CustomerAuthProvider>
+      <CartProvider>
       <RouteSeo />
       <Suspense fallback={<LoadingState />}>
       <Routes>
@@ -57,15 +62,7 @@ export default function App() {
             element={<ProductsPage type="search" />}
           />
 
-          <Route
-            path="cart"
-            element={
-              <StaticPage
-                title="Shopping cart"
-                message="Shopping cart functionality is coming soon."
-              />
-            }
-          />
+          <Route path="cart" element={<CartPage />} />
 
 
           <Route path="login" element={
@@ -131,6 +128,7 @@ export default function App() {
         </Route>
       </Routes>
       </Suspense>
+    </CartProvider>
     </CustomerAuthProvider>
     </BrowserRouter>
   );
