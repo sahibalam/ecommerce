@@ -29,4 +29,9 @@ router.use("/admin/products", require("./adminProduct.routes"));
 
 router.use("/storefront", require("./storefront.routes"));
 
+router.use(
+  "/customer/auth",
+  require("./customerAuth.routes")
+);
+
 module.exports = router;

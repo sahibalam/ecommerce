@@ -137,6 +137,43 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
   ADMIN_COOKIE_SAME_SITE: z
     .enum(["strict", "lax", "none"])
     .default("lax")
+,
+  CUSTOMER_CORS_ORIGINS: z.string().default(""),
+
+  CUSTOMER_JWT_SECRET: z.string()
+    .regex(/^[a-f0-9]{128}$/)
+    .or(z.literal(""))
+    .default(""),
+
+  CUSTOMER_ACCESS_TOKEN_TTL_SECONDS:
+    z.coerce.number().int().min(60).max(3600)
+      .default(900),
+
+  CUSTOMER_REFRESH_TOKEN_TTL_SECONDS:
+    z.coerce.number().int().min(3600).max(2592000)
+      .default(604800),
+
+  CUSTOMER_BCRYPT_ROUNDS:
+    z.coerce.number().int().min(12).max(14)
+      .default(12),
+
+  CUSTOMER_LOGIN_MAX_ATTEMPTS:
+    z.coerce.number().int().min(3).max(30)
+      .default(10),
+
+  CUSTOMER_LOGIN_WINDOW_SECONDS:
+    z.coerce.number().int().min(60).max(86400)
+      .default(900),
+
+  CUSTOMER_COOKIE_SECURE:
+    z.enum(["true", "false"])
+      .default("false")
+      .transform(value => value === "true"),
+
+  CUSTOMER_COOKIE_SAME_SITE:
+    z.enum(["strict", "lax", "none"])
+      .default("lax")
+
 }).superRefine((data, ctx) => {
     const production =
     data.NODE_ENV === "production";
@@ -185,6 +222,71 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
     addIssue(
       "ADMIN_CORS_ORIGINS",
       "Admin origins must exist in CORS_ORIGINS"
+    );
+  }
+
+  const customerOrigins =
+    parseOrigins(data.CUSTOMER_CORS_ORIGINS);
+
+  if (customerOrigins.some(origin =>
+    !isValidOrigin(origin, production) ||
+    !globalOrigins.includes(origin) ||
+    adminOrigins.includes(origin)
+  )) {
+    addIssue(
+      "CUSTOMER_CORS_ORIGINS",
+      "Invalid or overlapping customer origins"
+    );
+  }
+
+  if (
+    data.CUSTOMER_JWT_SECRET &&
+    data.CUSTOMER_JWT_SECRET === data.ADMIN_JWT_SECRET
+  ) {
+    addIssue(
+      "CUSTOMER_JWT_SECRET",
+      "Customer and admin secrets must differ"
+    );
+  }
+
+  if (
+    data.CUSTOMER_JWT_SECRET &&
+    !customerOrigins.length
+  ) {
+    addIssue(
+      "CUSTOMER_CORS_ORIGINS",
+      "Customer origins are required"
+    );
+  }
+
+  if (
+    data.CUSTOMER_COOKIE_SAME_SITE === "none" &&
+    !data.CUSTOMER_COOKIE_SECURE
+  ) {
+    addIssue(
+      "CUSTOMER_COOKIE_SAME_SITE",
+      "SameSite none requires secure cookies"
+    );
+  }
+
+  if (
+    data.CUSTOMER_REFRESH_TOKEN_TTL_SECONDS <=
+    data.CUSTOMER_ACCESS_TOKEN_TTL_SECONDS
+  ) {
+    addIssue(
+      "CUSTOMER_REFRESH_TOKEN_TTL_SECONDS",
+      "Refresh lifetime must exceed access lifetime"
+    );
+  }
+
+  if (
+    production &&
+    data.CUSTOMER_JWT_SECRET &&
+    !data.CUSTOMER_COOKIE_SECURE
+  ) {
+    addIssue(
+      "CUSTOMER_COOKIE_SECURE",
+      "Secure customer cookies required in production"
     );
   }
 
@@ -279,6 +381,10 @@ if (!result.success) {
 
 const env = {
   ...result.data,
+
+  CUSTOMER_CORS_ORIGINS: parseOrigins(
+    result.data.CUSTOMER_CORS_ORIGINS
+  ),
 
   CORS_ORIGINS: parseOrigins(
     result.data.CORS_ORIGINS

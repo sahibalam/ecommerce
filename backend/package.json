@@ -42,7 +42,8 @@
     "db:init:variants": "node scripts/init-variant-database.js",
     "test:variants": "node --test tests/unit/variantFoundation.test.js",
     "inventory:inspect-expiry": "node scripts/inspect-expired-reservations.js",
-    "test:inventory-live": "node scripts/test-inventory-transactions.js"
+    "test:inventory-live": "node scripts/test-inventory-transactions.js",
+    "db:init:customer": "node scripts/init-customer-database.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
