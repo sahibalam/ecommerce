@@ -54,4 +54,18 @@ router.use(
   require("./adminShipping.routes")
 );
 
+
+const createCheckoutRouter =
+  require("./checkout.routes");
+
+router.use(
+  "/guest/checkout",
+  createCheckoutRouter(false)
+);
+
+router.use(
+  "/customer/checkout",
+  createCheckoutRouter(true)
+);
+
 module.exports = router;

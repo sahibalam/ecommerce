@@ -205,3 +205,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+.checkout-payable {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-size: 21px;
+}
+
+.checkout-session-note {
+  font-size: 12px;
+  color: #647067;
+  line-height: 1.6;
+}

@@ -24,9 +24,8 @@ import {
 } from "../services/customerAddressService";
 
 import {
-  quoteCart,
-  getCustomerCart
-} from "../services/cartService";
+  createCheckout
+} from "../services/checkoutService";
 
 import DeliveryAddressForm from
   "../components/checkout/DeliveryAddressForm";
@@ -172,9 +171,29 @@ function CheckoutSession({ customer, authBusy }) {
       const details = validateCheckoutDetails(email, address);
       const before = checkoutCartFingerprint(cart);
 
-      const latest = customer
-        ? await getCustomerCart()
-        : await quoteCart(cart.items);
+      const input = customer
+        ? {
+            email: details.email,
+            cartRevision: cart.revision,
+            ...(selected === "new"
+              ? { address: details.address }
+              : { savedAddressId: selected })
+          }
+        : {
+            ...details,
+            items: cart.items.map(item => ({
+              productId: item.productId,
+              variantId: item.variantId || null,
+              quantity: item.quantity
+            }))
+          };
+
+      const checkout = await createCheckout(
+        customer,
+        input
+      );
+
+      const latest = checkout.cart;
 
       if (!active.current) return;
 
@@ -192,13 +211,27 @@ function CheckoutSession({ customer, authBusy }) {
 
       setReview({
         ...details,
+        address: checkout.address,
         fingerprint: before,
-        cart: latest
+        cart: latest,
+        checkout
       });
     } catch (error) {
       if (active.current) {
+        const status = error.response?.status;
+
+        if (status === 409) {
+          await refresh();
+        }
+
         setError(
-          error.response || error.request
+          status === 409
+            ? "Your bag or delivery policy changed. Review your order again."
+            : status === 404
+            ? "Delivery address unavailable. Select another address."
+            : status === 400
+            ? "Please check your delivery information."
+            : error.response || error.request
             ? "Unable to validate checkout. Please try again."
             : error.message
         );
@@ -281,8 +314,9 @@ function CheckoutSession({ customer, authBusy }) {
               </button>
 
               <p className="checkout-notice">
-                Delivery details and product prices validated.
-                Shipping charges and payment are not enabled yet.
+                Delivery details, product prices and shipping
+                charges validated by the server.
+                Payment is not enabled yet.
               </p>
 
               <button
@@ -408,6 +442,7 @@ function CheckoutSession({ customer, authBusy }) {
 
         <CheckoutSummary
           cart={validReview ? review.cart : cart}
+          checkout={validReview ? review.checkout : null}
         />
       </div>
     </section>

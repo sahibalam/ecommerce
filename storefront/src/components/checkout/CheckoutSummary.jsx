@@ -8,7 +8,10 @@ import {
 
 import CartThumbnail from "../cart/CartThumbnail";
 
-export default function CheckoutSummary({ cart }) {
+export default function CheckoutSummary({
+  cart,
+  checkout
+}) {
   const mrp = cart.items.reduce(
     (sum, item) => sum + (
       item.available
@@ -67,7 +70,13 @@ export default function CheckoutSummary({ cart }) {
 
         <div>
           <span>Shipping</span>
-          <span>Not calculated yet</span>
+          <span>
+            {checkout
+              ? checkout.shippingCharge === 0
+                ? "FREE"
+                : formatPrice(checkout.shippingCharge)
+              : "Calculated at review"}
+          </span>
         </div>
 
         <div className="checkout-subtotal">
@@ -75,6 +84,31 @@ export default function CheckoutSummary({ cart }) {
           <strong>{formatPrice(cart.subtotal)}</strong>
         </div>
       </div>
+
+      {checkout && (
+        <>
+          <div className="checkout-subtotal checkout-payable">
+            <strong>Total payable</strong>
+            <strong>
+              {formatPrice(checkout.totalPayable)}
+            </strong>
+          </div>
+
+          {checkout.remainingForFreeShipping > 0 &&
+            checkout.shippingCharge > 0 && (
+              <p className="checkout-notice">
+                Add {formatPrice(
+                  checkout.remainingForFreeShipping
+                )} more for free shipping.
+              </p>
+            )}
+
+          <p className="checkout-session-note">
+            Order review is valid for up to 15 minutes.
+            Final pricing will be checked again before payment.
+          </p>
+        </>
+      )}
 
       <small>Inclusive of applicable product taxes.</small>
     </aside>
