@@ -16,7 +16,8 @@ import {
   registerCustomer,
   logoutCustomer,
   logoutAllCustomerSessions,
-  changeCustomerPassword
+  changeCustomerPassword,
+  updateCustomerProfile
 } from "../services/customerAuthService";
 
 let bootstrapPromise = null;
@@ -128,6 +129,15 @@ export default function CustomerAuthProvider({ children }) {
     });
   }
 
+  function updateProfile(payload) {
+    return run(async () => {
+      const result = await updateCustomerProfile(payload);
+      setCustomer(result);
+      setSessionError("");
+      return result;
+    });
+  }
+
   function logout() {
     return run(async () => {
       await logoutCustomer();
@@ -164,6 +174,7 @@ export default function CustomerAuthProvider({ children }) {
       retry,
       login,
       register,
+      updateProfile,
       logout,
       logoutAll,
       changePassword

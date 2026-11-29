@@ -11,6 +11,8 @@ import {
 
 import useCustomerAuth from "../../hooks/useCustomerAuth";
 
+import CustomerProfileEditor from "../../components/auth/CustomerProfileEditor";
+
 import {
   customerAuthError
 } from "../../utils/customerAuthValidation";
@@ -19,6 +21,8 @@ export default function AccountPage() {
   const auth = useCustomerAuth();
   const customer = auth.customer;
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
 
   async function logout() {
     setError("");
@@ -51,6 +55,22 @@ export default function AccountPage() {
           <UserRound size={26} aria-hidden="true" />
           <h2>My profile</h2>
 
+          {profileNotice && (
+            <p className="customer-notice" role="status">
+              {profileNotice}
+            </p>
+          )}
+
+          {editing ? (
+            <CustomerProfileEditor
+              onCancel={() => setEditing(false)}
+              onSaved={() => {
+                setEditing(false);
+                setProfileNotice("Profile updated successfully.");
+              }}
+            />
+          ) : (
+            <>
           <dl className="customer-profile-details">
             <dt>Name</dt>
             <dd>
@@ -71,6 +91,20 @@ export default function AccountPage() {
             <dt>Phone number</dt>
             <dd>{customer.phoneNumber || "Not provided"}</dd>
           </dl>
+
+          <button
+            type="button"
+            className="customer-outline-button"
+            disabled={auth.busy}
+            onClick={() => {
+              setProfileNotice("");
+              setEditing(true);
+            }}
+          >
+            Edit profile
+          </button>
+            </>
+          )}
         </article>
 
         <article className="customer-account-card">

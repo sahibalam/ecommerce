@@ -120,3 +120,11 @@ export function logoutAllCustomerSessions() {
 export function changeCustomerPassword(passwords) {
   return endSession("change-password", passwords);
 }
+
+export function updateCustomerProfile(payload) {
+  return serialize(async () => {
+    return unwrapCustomer(
+      await client.patch("/customer/profile", payload)
+    );
+  });
+}

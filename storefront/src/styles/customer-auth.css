@@ -246,3 +246,37 @@
     justify-content: center;
   }
 }
+
+.customer-profile-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.customer-profile-form input[readonly] {
+  background: #f4f5f2;
+  color: #647067;
+  cursor: default;
+}
+
+.customer-profile-form .customer-help {
+  font-size: 13px;
+  margin: 0;
+}
+
+.customer-profile-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.customer-profile-actions > * {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .customer-profile-actions {
+    flex-direction: column;
+  }
+}

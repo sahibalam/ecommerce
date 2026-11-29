@@ -34,4 +34,9 @@ router.use(
   require("./customerAuth.routes")
 );
 
+router.use(
+  "/customer/profile",
+  require("./customerProfile.routes")
+);
+
 module.exports = router;
