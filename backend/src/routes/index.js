@@ -39,4 +39,9 @@ router.use(
   require("./customerProfile.routes")
 );
 
+router.use(
+  "/customer/addresses",
+  require("./customerAddress.routes")
+);
+
 module.exports = router;

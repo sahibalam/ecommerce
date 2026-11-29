@@ -117,7 +117,7 @@ export function customerAuthError(error) {
 }
 
 export function safeAccountDestination(value) {
-  return ["/account", "/account/security"].includes(value)
+  return ["/account", "/account/security", "/account/addresses"].includes(value)
     ? value
     : "/account";
 }

@@ -126,7 +126,14 @@ export default function AccountPage() {
         <article className="customer-account-card">
           <MapPin size={26} aria-hidden="true" />
           <h2>Saved addresses</h2>
-          <p>Address management is coming soon.</p>
+          <p>Manage your saved delivery addresses.</p>
+
+          <Link
+            className="customer-text-link"
+            to="/account/addresses"
+          >
+            Manage addresses
+          </Link>
         </article>
       </div>
 

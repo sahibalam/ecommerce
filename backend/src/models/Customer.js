@@ -73,6 +73,13 @@ const customerSchema = new mongoose.Schema({
     default: null
   },
 
+  addressRevision: {
+    type: Number,
+    default: 0,
+    min: 0,
+    select: false
+  },
+
   passwordChangedAt: {
     type: Date,
     default: null

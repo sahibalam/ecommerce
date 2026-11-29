@@ -20,6 +20,7 @@ const LoginPage = lazy(() => import("./pages/account/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/account/RegisterPage"));
 const AccountPage = lazy(() => import("./pages/account/AccountPage"));
 const AccountSecurityPage = lazy(() => import("./pages/account/AccountSecurityPage"));
+const AddressesPage = lazy(() => import("./pages/account/AddressesPage"));
 
 export default function App() {
   return (
@@ -82,6 +83,12 @@ export default function App() {
           <Route path="account" element={
             <CustomerRoute>
               <AccountPage />
+            </CustomerRoute>
+          } />
+
+          <Route path="account/addresses" element={
+            <CustomerRoute>
+              <AddressesPage />
             </CustomerRoute>
           } />
 
