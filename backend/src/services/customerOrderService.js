@@ -1,3 +1,7 @@
+const {
+  resolveOrderImages
+} = require("./orderImageService");
+
 const Order = require("../models/Order");
 const CatalogError = require("../utils/catalogError");
 const validation = require("../validators/customerOrderValidation");
@@ -55,6 +59,55 @@ function safeTrackingUrl(value) {
   }
 }
 
+function presentOrderImage(image) {
+  if (
+    !image ||
+    typeof image.url !== "string" ||
+    image.url.length > 8192
+  ) {
+    return null;
+  }
+
+  try {
+    const url = new URL(image.url);
+
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      !url.hostname
+    ) {
+      return null;
+    }
+
+    return {
+      url: url.href,
+      altText:
+        typeof image.altText === "string"
+          ? image.altText.slice(0, 200)
+          : ""
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function withOrderImages(orders) {
+  try {
+    return await resolveOrderImages(orders);
+  } catch {
+    // Image enrichment must not prevent customers
+    // from viewing their order history.
+    return orders.map(order => ({
+      ...order,
+      items: (order.items || []).map(item => ({
+        ...item,
+        image: null
+      }))
+    }));
+  }
+}
+
 function presentItem(item) {
   return {
     productId: String(item.productId),
@@ -80,7 +133,8 @@ function presentItem(item) {
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     mrp: item.mrp,
-    lineTotal: item.lineTotal
+    lineTotal: item.lineTotal,
+    image: presentOrderImage(item.image)
   };
 }
 
@@ -175,8 +229,10 @@ async function listOrders(customerId, input = {}) {
       .maxTimeMS(10000)
   ]);
 
+  const enrichedOrders = await withOrderImages(orders);
+
   return {
-    items: orders.map(presentSummary),
+    items: enrichedOrders.map(presentSummary),
 
     pagination: {
       page: query.page,
@@ -214,7 +270,9 @@ async function getOrder(customerId, id) {
     );
   }
 
-  return presentDetails(order);
+  const [enrichedOrder] = await withOrderImages([order]);
+
+  return presentDetails(enrichedOrder);
 }
 
 module.exports = {

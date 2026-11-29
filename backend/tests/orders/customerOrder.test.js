@@ -13,6 +13,20 @@ const {
 
 const Order = require("../../src/models/Order");
 
+const Product = require("../../src/models/Product");
+const Variant = require("../../src/models/ProductVariant");
+
+function mockOrderImageCatalog(t) {
+  for (const Model of [Product, Variant]) {
+    t.mock.method(Model, "find", () => ({
+      select() { return this; },
+      maxTimeMS() { return this; },
+      async lean() { return []; }
+    }));
+  }
+}
+
+
 const customerId = "507f1f77bcf86cd799439011";
 const orderId = "507f1f77bcf86cd799439012";
 const otherCustomerId = "507f1f77bcf86cd799439013";
@@ -201,6 +215,8 @@ test("Invalid order ID rejected", async () => {
 });
 
 test("Order detail query enforces customer ownership", async t => {
+  mockOrderImageCatalog(t);
+
   const mock = t.mock.method(Order, "findOne", filter => {
     assert.deepEqual(filter, {
       _id: orderId,
@@ -243,6 +259,8 @@ test("Another customer's order returns 404", async t => {
 });
 
 test("Order list and count use customer ownership", async t => {
+  mockOrderImageCatalog(t);
+
   t.mock.method(Order, "find", filter => {
     assert.deepEqual(filter, { customerId });
 

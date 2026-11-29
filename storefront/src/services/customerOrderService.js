@@ -1,5 +1,7 @@
 import client from "../api/customerApiClient";
 
+import { normalizeCustomerOrderImage } from "../utils/customerOrderImage.js";
+
 import {
   isOrderId,
   ORDER_STATUSES,
@@ -52,6 +54,7 @@ function readItem(item) {
     unitPrice: item.unitPrice,
     mrp: validMoney(item.mrp) ? item.mrp : null,
     lineTotal: item.lineTotal,
+    image: normalizeCustomerOrderImage(item.image),
     options: Array.isArray(item.options)
       ? item.options
           .filter(option =>

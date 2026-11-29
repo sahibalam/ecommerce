@@ -45,3 +45,14 @@ storefront-test.log
 /customer-order-routing-backup-*/
 /order-details-backup-*/
 /storefront-build-backup-*/
+
+# Customer order image implementation backups
+/order-image-backup-*/
+/order-image-api-backup-*/
+/order-image-frontend-backup-*/
+
+# Final order image audit backups
+/order-image-final-backup-*/
+
+# Historical order image retention backups
+/order-image-retention-backup-*/

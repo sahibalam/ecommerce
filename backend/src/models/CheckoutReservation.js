@@ -51,6 +51,11 @@ schema.index({ checkoutId: 1 }, { unique: true });
 schema.index({ tokenHash: 1 }, { unique: true });
 schema.index({ status: 1, expiresAt: 1 });
 
+schema.index({
+  status: 1,
+  "snapshot.items.imageSnapshot.key": 1
+});
+
 module.exports = mongoose.model(
   "CheckoutReservation",
   schema

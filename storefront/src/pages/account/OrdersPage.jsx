@@ -11,6 +11,8 @@ import {
 
 import useCustomerAuth from "../../hooks/useCustomerAuth";
 
+import OrderProductThumbnail from "../../components/account/OrderProductThumbnail.jsx";
+
 import {
   listCustomerOrders
 } from "../../services/customerOrderService";
@@ -30,9 +32,10 @@ const PAGE_SIZE = 10;
 function OrderItem({ item, currency }) {
   return (
     <div className="customer-order-item">
-      <div className="customer-order-thumbnail">
-        <Package size={28} aria-hidden="true" />
-      </div>
+      <OrderProductThumbnail
+        image={item.image}
+        name={item.name}
+      />
 
       <div className="customer-order-item-info">
         {item.brandName && (

@@ -2,6 +2,10 @@ const {
   getCartImage
 } = require("./cartImageService");
 
+const {
+  createOrderImageSnapshot
+} = require("./orderImageSnapshot");
+
 const Product = require("../models/Product");
 const Variant = require("../models/ProductVariant");
 const Category = require("../models/Category");
@@ -159,6 +163,16 @@ async function quoteCart(items, session = null) {
       line.image = await getCartImage(product, variant);
     } else {
       line.image = null;
+    }
+
+    // Preserve a trusted storage reference only for
+    // transactional checkout quotes.
+    // Never persist temporary signed image URLs.
+    if (session && line.available === true) {
+      line.imageSnapshot = createOrderImageSnapshot(
+        product,
+        variant
+      );
     }
 
     return line;

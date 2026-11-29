@@ -22,6 +22,8 @@ import {
 
 import useCustomerAuth from "../../hooks/useCustomerAuth";
 
+import OrderProductThumbnail from "../../components/account/OrderProductThumbnail.jsx";
+
 import {
   getCustomerOrder
 } from "../../services/customerOrderService";
@@ -230,9 +232,10 @@ function PurchasedProducts({ order }) {
             key={`${item.productId}-${item.variantId}-${index}`}
             className="customer-order-item"
           >
-            <div className="customer-order-thumbnail">
-              <Package size={28} aria-hidden="true" />
-            </div>
+            <OrderProductThumbnail
+              image={item.image}
+              name={item.name}
+            />
 
             <div className="customer-order-item-info">
               {item.brandName && (

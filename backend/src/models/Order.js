@@ -122,6 +122,11 @@ for (const field of [
 }
 
 schema.index({ customerId: 1, createdAt: -1 });
+
+schema.index(
+  { "items.imageSnapshot.key": 1 },
+  { sparse: true }
+);
 schema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Order", schema);

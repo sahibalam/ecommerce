@@ -1,5 +1,9 @@
 const Product = require("../models/Product");
 
+const {
+  findImageRetentionReason
+} = require("./orderImageRetentionService");
+
 const Upload =
   require("../models/ProductImageUpload");
 
@@ -186,6 +190,44 @@ async function processCleanupJob(jobId) {
         return { blocked: true };
       }
 
+      // Protect historical images under the same catalog
+      // transaction lock used by checkout and payment.
+      const retentionReason =
+        await findImageRetentionReason(
+          current.key,
+          session
+        );
+
+      if (retentionReason === "IMAGE_RETAINED_FOR_ORDER") {
+        const now = new Date();
+
+        // Cleanup is resolved without deleting the object.
+        // A purchased image is retained indefinitely
+        // by this application cleanup policy.
+        current.status = "completed";
+        current.completedAt = now;
+        current.lastError = retentionReason;
+        current.purgeAt = new Date(
+          now.getTime() + 7 * DAY
+        );
+
+        await current.save({ session });
+
+        return { retained: true };
+      }
+
+      if (retentionReason === "IMAGE_RESERVED_FOR_CHECKOUT") {
+        current.lastError = retentionReason;
+
+        current.nextAttemptAt = new Date(
+          Date.now() + retryDelay(current.attempts)
+        );
+
+        await current.save({ session });
+
+        return { blocked: true };
+      }
+
       // Temporary claim prevents concurrent workers
       // from immediately processing the same job.
       current.nextAttemptAt = new Date(
@@ -201,6 +243,10 @@ async function processCleanupJob(jobId) {
   );
 
   if (!job) return { status: "skipped" };
+
+  if (job.retained) {
+    return { status: "retained" };
+  }
 
   if (job.blocked) {
     return { status: "blocked" };
@@ -309,6 +355,7 @@ async function runRecovery({
     completed: 0,
     skipped: 0,
     blocked: 0,
+    retained: 0,
     retry: 0,
     errors: 0
   };
