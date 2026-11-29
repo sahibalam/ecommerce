@@ -117,7 +117,28 @@ export function customerAuthError(error) {
 }
 
 export function safeAccountDestination(value) {
-  return ["/account", "/account/security", "/account/addresses"].includes(value)
-    ? value
-    : "/account";
+  if (typeof value !== "string") {
+    return "/account";
+  }
+
+  const allowedPaths = [
+    "/account",
+    "/account/security",
+    "/account/addresses",
+    "/account/orders"
+  ];
+
+  if (allowedPaths.includes(value)) {
+    return value;
+  }
+
+  if (
+    value.length === 40 &&
+    /^\/account\/orders\/[a-f0-9]{24}$/i.test(value) &&
+    value.startsWith("/account/orders/")
+  ) {
+    return value;
+  }
+
+  return "/account";
 }

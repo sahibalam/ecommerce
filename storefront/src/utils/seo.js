@@ -83,6 +83,15 @@ export function getRouteSeo(path, search, brandName) {
     title = `Account Security | ${brand}`;
   } else if (path === "/account/addresses") {
     title = `Saved Addresses | ${brand}`;
+  } else if (path === "/account/orders") {
+    title = `My Orders | ${brand}`;
+    description = "View your order history.";
+  } else if (
+    path.length === 40 &&
+    /^\/account\/orders\/[a-f0-9]{24}$/i.test(path)
+  ) {
+    title = `Order Details | ${brand}`;
+    description = "View your order details.";
   } else if (path === "/account") {
     title = `My Account | ${brand}`;
   } else if (path === "/about") {

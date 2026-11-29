@@ -8,15 +8,36 @@ export default defineConfig(({ command, mode }) => {
     ...process.env
   };
 
-  validateEnv(source, command === "build");
+  const isBuild = command === "build";
+  const isLocalBuild = isBuild && mode === "local-build";
+
+  if (
+    isLocalBuild &&
+    process.env.NODE_ENV !== "development"
+  ) {
+    throw new Error(
+      "Local build requires NODE_ENV=development"
+    );
+  }
+
+  validateEnv(
+    source,
+    isBuild && !isLocalBuild
+  );
 
   return {
     plugins: [react()],
+
+    build: {
+      outDir: isLocalBuild ? "dist-local" : "dist"
+    },
+
     server: {
       host: "localhost",
       port: 5173,
       strictPort: true
     },
+
     preview: {
       host: "localhost",
       port: 4173,

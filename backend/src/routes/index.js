@@ -68,4 +68,11 @@ router.use(
   createCheckoutRouter(true)
 );
 
+router.use("/admin/orders", require("./adminOrder.routes"));
+
+router.use(
+  "/customer/orders",
+  require("./customerOrder.routes")
+);
+
 module.exports = router;

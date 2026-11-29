@@ -38,3 +38,10 @@ backend/.payment-test-baseline.json
 backend-test.log
 
 storefront-test.log
+
+# Local builds and development recovery backups
+/storefront/dist-local/
+/customer-order-backup-*/
+/customer-order-routing-backup-*/
+/order-details-backup-*/
+/storefront-build-backup-*/

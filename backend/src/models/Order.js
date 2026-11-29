@@ -80,6 +80,27 @@ const schema = new mongoose.Schema({
     required: true,
     immutable: true
   },
+
+  shipment: {
+    courier: { type: String, default: null, maxlength: 100 },
+    awbNumber: { type: String, default: null, maxlength: 100 },
+    trackingUrl: { type: String, default: null, maxlength: 500 },
+    shippedAt: { type: Date, default: null },
+    deliveredAt: { type: Date, default: null }
+  },
+
+  fulfillmentHistory: [{
+    _id: false,
+    from: { type: String, required: true },
+    to: { type: String, required: true },
+    adminId: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true
+    },
+    note: { type: String, maxlength: 500, default: "" },
+    changedAt: { type: Date, required: true }
+  }],
+
   confirmedAt: {
     type: Date,
     required: true

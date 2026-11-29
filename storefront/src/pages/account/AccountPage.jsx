@@ -120,7 +120,14 @@ export default function AccountPage() {
         <article className="customer-account-card">
           <Package size={26} aria-hidden="true" />
           <h2>My orders</h2>
-          <p>Order history will be available when checkout launches.</p>
+          <p>View your order history and track your deliveries.</p>
+
+          <Link
+            className="customer-text-link"
+            to="/account/orders"
+          >
+            View orders
+          </Link>
         </article>
 
         <article className="customer-account-card">
