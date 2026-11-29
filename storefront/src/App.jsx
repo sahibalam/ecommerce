@@ -25,6 +25,7 @@ const AccountSecurityPage = lazy(() => import("./pages/account/AccountSecurityPa
 const AddressesPage = lazy(() => import("./pages/account/AddressesPage"));
 
 const CartPage = lazy(() => import("./pages/CartPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 
 export default function App() {
   return (
@@ -63,6 +64,7 @@ export default function App() {
           />
 
           <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
 
 
           <Route path="login" element={

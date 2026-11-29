@@ -71,6 +71,8 @@ export function getRouteSeo(path, search, brandName) {
     indexable = true;
   } else if (path === "/search") {
     title = `Search Products | ${brand}`;
+  } else if (path === "/checkout") {
+    title = `Checkout | ${brand}`;
   } else if (path === "/cart") {
     title = `Shopping Bag | ${brand}`;
   } else if (path === "/login") {

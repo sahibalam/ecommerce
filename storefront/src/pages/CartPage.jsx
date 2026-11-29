@@ -1,5 +1,5 @@
 import CartThumbnail from "../components/cart/CartThumbnail";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   ShoppingBag,
@@ -14,6 +14,7 @@ import { itemKey } from "../utils/cart";
 import "../styles/cart.css";
 
 export default function CartPage() {
+  const navigate = useNavigate();
   const {
     cart,
     loading,
@@ -213,14 +214,11 @@ export default function CartPage() {
             <button
               className="cart-primary"
               type="button"
-              disabled
+              disabled={disabled || !cart.canCheckout}
+              onClick={() => navigate("/checkout")}
             >
               Proceed to checkout
             </button>
-
-            <small>
-              Checkout will be enabled in the next development phase.
-            </small>
           </aside>
         </div>
       )}
