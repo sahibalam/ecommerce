@@ -73,6 +73,14 @@ export function getRouteSeo(path, search, brandName) {
     title = `Search Products | ${brand}`;
   } else if (path === "/cart") {
     title = `Shopping Bag | ${brand}`;
+  } else if (path === "/login") {
+    title = `Sign In | ${brand}`;
+  } else if (path === "/register") {
+    title = `Create Account | ${brand}`;
+  } else if (path === "/account/security") {
+    title = `Account Security | ${brand}`;
+  } else if (path === "/account/addresses") {
+    title = `Saved Addresses | ${brand}`;
   } else if (path === "/account") {
     title = `My Account | ${brand}`;
   } else if (path === "/about") {
