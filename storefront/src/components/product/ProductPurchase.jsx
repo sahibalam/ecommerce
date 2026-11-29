@@ -77,7 +77,7 @@ export default function ProductPurchase({
               <button
                 key={item.id}
                 type="button"
-                disabled={!item.inStock}
+                data-sold-out={!item.inStock}
                 aria-pressed={variant?.id === item.id}
                 onClick={() => onVariantChange(item.id)}
               >

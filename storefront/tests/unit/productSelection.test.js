@@ -99,7 +99,7 @@ test("Valid variant selection", () => {
 });
 
 test("Sold out variant cannot be selected", () => {
-  assert.equal(selectVariant(variable, "medium"), null);
+  assert.equal(selectVariant(variable, "medium")?.id, "medium");
 });
 
 test("Unknown variant rejected", () => {

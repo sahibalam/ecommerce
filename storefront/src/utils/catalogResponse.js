@@ -82,6 +82,13 @@ export function validateProductDetail(item) {
       variant &&
       validId(variant.id) &&
       Array.isArray(variant.options) &&
+      variant.options.every(option =>
+        option &&
+        typeof option.name === "string" &&
+        option.name.trim().length > 0 &&
+        typeof option.value === "string" &&
+        option.value.trim().length > 0
+      ) &&
       validMoney(variant.sellingPrice) &&
       validMoney(variant.mrp) &&
       variant.sellingPrice > 0 &&

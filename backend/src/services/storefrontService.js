@@ -274,15 +274,34 @@ function buildProductPipeline(options = {}) {
     options.minPrice !== undefined ||
     options.maxPrice !== undefined
   ) {
-    filter._price = {};
+    const priceRange = {};
 
     if (options.minPrice !== undefined) {
-      filter._price.$gte = options.minPrice;
+      priceRange.$gte = options.minPrice;
     }
 
     if (options.maxPrice !== undefined) {
-      filter._price.$lte = options.maxPrice;
+      priceRange.$lte = options.maxPrice;
     }
+
+    pipeline.push({
+      $match: {
+        $or: [
+          {
+            productType: "variable",
+            _publicVariants: {
+              $elemMatch: {
+                sellingPrice: priceRange
+              }
+            }
+          },
+          {
+            productType: { $in: ["simple", null] },
+            sellingPrice: priceRange
+          }
+        ]
+      }
+    });
   }
 
   if (Object.keys(filter).length) {

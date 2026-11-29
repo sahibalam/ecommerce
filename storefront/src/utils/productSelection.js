@@ -18,8 +18,7 @@ export function selectVariant(product, id) {
   if (product.productType !== "variable") return null;
 
   return product.variants.find(
-    variant => variant.id === id &&
-      variant.inStock === true
+    variant => variant.id === id
   ) || null;
 }
 

@@ -44,6 +44,22 @@ export default function PageSeo({
   structuredData = null
 }) {
   useEffect(() => {
+    const owner = Symbol("seo-owner");
+
+    if (
+      type !== "product" &&
+      document.head.dataset.productSeoPath === path
+    ) {
+      return;
+    }
+
+    if (type === "product") {
+      document.head.dataset.productSeoPath = path;
+    } else {
+      delete document.head.dataset.productSeoPath;
+    }
+
+    document.head.__storefrontSeoOwner = owner;
     const canonical = canonicalUrl(siteUrl, path);
 
     document.title = title;
@@ -104,6 +120,13 @@ export default function PageSeo({
     }
 
     return () => {
+      if (document.head.__storefrontSeoOwner !== owner) {
+        return;
+      }
+
+      delete document.head.__storefrontSeoOwner;
+      delete document.head.dataset.productSeoPath;
+
       document.getElementById(
         "storefront-product-schema"
       )?.remove();
