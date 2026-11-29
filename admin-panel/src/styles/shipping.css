@@ -1,0 +1,81 @@
+.shipping-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.shipping-fieldset {
+  border: 0;
+  margin: 24px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.shipping-field {
+  display: grid;
+  gap: 9px;
+  margin: 20px 0;
+}
+
+.shipping-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shipping-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.shipping-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.shipping-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--admin-primary);
+}
+
+.shipping-preview {
+  display: grid;
+  gap: 18px;
+}
+
+.shipping-preview > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shipping-preview > div:last-child {
+  border-top: 1px solid var(--admin-border);
+  padding-top: 18px;
+  font-size: 18px;
+}
+
+.shipping-success {
+  padding: 12px;
+  background: #f0fdf4;
+  color: #166534;
+  border-radius: 8px;
+}
+
+.shipping-fieldset:disabled {
+  opacity: 0.65;
+}
+
+@media (max-width: 900px) {
+  .shipping-layout {
+    grid-template-columns: 1fr;
+  }
+}

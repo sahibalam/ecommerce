@@ -46,7 +46,8 @@
     "db:init:customer": "node scripts/init-customer-database.js",
     "db:init:addresses": "node scripts/init-customer-address-database.js",
     "test:addresses": "node scripts/test-customer-addresses.js",
-    "db:init:cart": "node scripts/init-customer-cart-database.js"
+    "db:init:cart": "node scripts/init-customer-cart-database.js",
+    "db:init:shipping": "node scripts/init-shipping-database.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

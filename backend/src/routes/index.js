@@ -49,4 +49,9 @@ router.use(
   require("./customerCart.routes")
 );
 
+router.use(
+  "/admin/shipping",
+  require("./adminShipping.routes")
+);
+
 module.exports = router;
