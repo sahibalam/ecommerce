@@ -1,4 +1,6 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+
+import WhatsAppChat from "../common/WhatsAppChat";
 import useCart from "../../hooks/useCart";
 import { formatPrice } from "../../utils/formatPrice";
 
@@ -18,6 +20,12 @@ export default function ProductPurchase({
 }) {
   const details = getPurchaseDetails(product, variant);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const productUrl = new URL(
+    pathname,
+    window.location.origin
+  ).href;
   const cart = useCart();
 
   async function addToBag(buyNow = false) {
@@ -174,6 +182,12 @@ export default function ProductPurchase({
           Buy now
         </button>
       </div>
+
+      <WhatsAppChat
+        productName={product.name}
+        variantLabel={variant ? getVariantLabel(variant) : ""}
+        productUrl={productUrl}
+      />
 
       <p className="pd-checkout-note">
         {cart.error || cart.notice || "Delivery calculated at checkout."}

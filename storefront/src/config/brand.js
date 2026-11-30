@@ -73,7 +73,7 @@ export const brand = Object.freeze({
     email: "",
     phone: "",
     address: "",
-    whatsapp: ""
+    whatsapp: env.WHATSAPP_NUMBER
   }),
 
   social: Object.freeze({

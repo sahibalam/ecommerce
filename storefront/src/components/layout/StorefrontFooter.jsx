@@ -5,6 +5,11 @@ import { Instagram, Facebook, Youtube } from "../common/SocialIcons";
 
 import { brand } from "../../config/brand";
 
+import {
+  buildWhatsAppUrl,
+  buildGeneralEnquiry
+} from "../../utils/whatsapp";
+
 const copyrightYear = new Date().getFullYear();
 
 const shopLinks = [
@@ -113,13 +118,10 @@ function ContactInformation() {
 
   const validPhone = /^\+?[0-9]{7,15}$/.test(phone);
 
-  const whatsapp =
-    typeof contact.whatsapp === "string"
-      ? contact.whatsapp.replace(/[\s()+-]/g, "")
-      : "";
-
-  const validWhatsApp =
-    /^[1-9][0-9]{7,14}$/.test(whatsapp);
+  const whatsappUrl = buildWhatsAppUrl(
+    contact.whatsapp,
+    buildGeneralEnquiry(brand.name)
+  );
 
   return (
     <div className="footer-column">
@@ -147,11 +149,11 @@ function ContactInformation() {
           </li>
         )}
 
-        {validWhatsApp && (
+        {whatsappUrl && (
           <li>
             <MessageCircle size={17} aria-hidden="true" />
             <a
-              href={`https://wa.me/${whatsapp}`}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
             >

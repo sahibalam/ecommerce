@@ -1,3 +1,5 @@
+import { normalizeWhatsAppNumber } from "../utils/whatsapp.js";
+
 export function validateEnv(source, production = false) {
   const rawUrl = String(
     source.VITE_API_BASE_URL || ""
@@ -58,7 +60,19 @@ export function validateEnv(source, production = false) {
     currency
   });
 
+  const rawWhatsAppNumber = String(
+    source.VITE_WHATSAPP_NUMBER || ""
+  ).trim();
+
+  const whatsappNumber =
+    normalizeWhatsAppNumber(rawWhatsAppNumber);
+
+  if (rawWhatsAppNumber && !whatsappNumber) {
+    throw new Error("Invalid storefront WhatsApp number");
+  }
+
   return Object.freeze({
+    WHATSAPP_NUMBER: whatsappNumber,
     API_BASE_URL: url.href.replace(/\/+$/, ""),
     APP_NAME: appName,
     BRAND_NAME: brandName,
