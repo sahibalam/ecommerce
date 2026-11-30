@@ -1,3 +1,4 @@
+const { copyOrderUpdatePermission } = require("./botclapOrderUpdatePermission");
 const Payment = require("../models/PaymentAttempt");
 const Hold = require("../models/CheckoutReservation");
 const Reservation = require("../models/InventoryReservation");
@@ -145,6 +146,8 @@ async function confirmCapturedPayment(
         return {
           order: present(existing),
           crmOrder: {
+            _id: existing._id,
+            confirmedAt: existing.confirmedAt,
             customerId: existing.customerId,
             paymentStatus: existing.paymentStatus,
             status: existing.status,
@@ -247,6 +250,7 @@ async function confirmCapturedPayment(
         email: snapshot.email,
         deliveryAddress: snapshot.deliveryAddress,
 
+        whatsappOrderUpdates: copyOrderUpdatePermission(snapshot.whatsappOrderUpdates),
         communicationConsent: {
           crmConsent:
             snapshot.communicationConsent?.crmConsent === true,
@@ -303,6 +307,8 @@ async function confirmCapturedPayment(
       return {
         order: present(order),
         crmOrder: {
+          _id: order._id,
+          confirmedAt: order.confirmedAt,
           customerId: order.customerId,
           paymentStatus: order.paymentStatus,
           status: order.status,
@@ -319,6 +325,7 @@ async function confirmCapturedPayment(
 
   // Execute only after successful transaction commit.
   await crmHooks.afterPayment(result.crmOrder);
+  await require("./botclapOrderEventHooks").record(result.crmOrder, ["order.confirmed", "payment.confirmed"]);
 
   return result.order;
 }

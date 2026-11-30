@@ -17,7 +17,110 @@ const {
   mapGuestCustomer
 } = require("./botclapCustomerMapping");
 
+const v2PayloadService = require(
+  "./botclapCustomerV2PayloadService"
+);
+
+async function loadV2Customer(job, {
+  CustomerModel = Customer,
+  payloadService = v2PayloadService,
+
+  // Fail closed until real authorization and
+  // withdrawal providers are configured.
+  loadAuthorization = require(
+    "./botclapAuthorizationProvider"
+  ).loadAuthorization,
+  checkWithdrawal = require(
+    "./botclapWithdrawalLookupService"
+  ).checkWithdrawal
+} = {}) {
+
+  if (job.customerType !== "registered") {
+    return {
+      eligible: false,
+      reason: "GUEST_SYNC_BLOCKED"
+    };
+  }
+
+  const authorization = await loadAuthorization(job);
+
+  if (authorization?.enabled !== true) {
+    return {
+      eligible: false,
+      paused: true,
+      reason: "CRM_PROCESSING_DISABLED"
+    };
+  }
+
+  const projection =
+    "_id role firstName lastName email phoneNumber " +
+    "isActive communicationConsent crmProcessingOptOut " +
+    "+verifiedPhoneNumber +phoneVerifiedAt";
+
+  async function readCustomer() {
+    return CustomerModel.findById(job.referenceId)
+      .select(projection)
+      .lean();
+  }
+
+  const customer = await readCustomer();
+
+  if (!customer || customer.isActive !== true) {
+    return {
+      eligible: false,
+      reason: "CUSTOMER_NOT_ELIGIBLE"
+    };
+  }
+
+  const withdrawal = await checkWithdrawal(job);
+
+  if (withdrawal?.withdrawalChecked !== true) {
+    return {
+      eligible: false,
+      paused: true,
+      reason: "WITHDRAWAL_CHECK_UNAVAILABLE"
+    };
+  }
+
+  const mapped = await payloadService.buildPayload(
+    customer,
+    authorization,
+    withdrawal
+  );
+
+  if (!mapped.eligible) return mapped;
+
+  // Re-read identity, profile and authorization
+  // after purchase aggregation.
+  const latest = await readCustomer();
+  const currentAuthorization = await loadAuthorization(job);
+  const currentWithdrawal = await checkWithdrawal(job);
+
+  if (
+    !latest ||
+    JSON.stringify(latest) !== JSON.stringify(customer) ||
+    JSON.stringify(currentAuthorization) !==
+      JSON.stringify(authorization) ||
+    JSON.stringify(currentWithdrawal) !==
+      JSON.stringify(withdrawal)
+  ) {
+    return {
+      eligible: false,
+      paused: true,
+      reason: "CUSTOMER_OR_AUTHORIZATION_CHANGED"
+    };
+  }
+
+  return mapped;
+}
+
 async function loadCustomer(job) {
+  if (
+    process.env.BOTCLAP_CUSTOMER_V2_ENABLED === "true"
+  ) {
+    return loadV2Customer(job);
+  }
+
   if (job.customerType === "registered") {
     const customer = await Customer.findById(job.referenceId)
       .select(
@@ -175,7 +278,10 @@ function createProcessor({
         } else {
           const mapped = await load(job);
 
-          if (!mapped.eligible) {
+          if (mapped.paused === true) {
+            outcome = { paused: true };
+
+          } else if (!mapped.eligible) {
             outcome = {
               cancelled: true,
               code: mapped.reason
@@ -238,5 +344,6 @@ function createProcessor({
 module.exports = {
   ...createProcessor(),
   createProcessor,
-  loadCustomer
+  loadCustomer,
+  loadV2Customer
 };

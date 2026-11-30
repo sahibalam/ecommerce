@@ -3,6 +3,10 @@
 const Customer = require("../models/Customer");
 const { randomUUID } = require("node:crypto");
 
+const consentBinding = require(
+  "./botclapConsentBindingService"
+);
+
 const {
   customerConsentSchema
 } = require("../validators/customerConsentValidation");
@@ -22,14 +26,15 @@ function presentConsent(customer) {
   return {
     crmConsent,
     marketingConsent:
-      crmConsent && consent?.marketingConsent === true,
+      consent?.marketingConsent === true,
     recordedAt: consent?.recordedAt || null,
     policyVersion: consent?.policyVersion || ""
   };
 }
 
 function createConsentService({
-  CustomerModel = Customer
+  CustomerModel = Customer,
+  loadConsentBinding = consentBinding.loadSettings
 } = {}) {
 
   const filter = customerId => ({
@@ -89,6 +94,17 @@ function createConsentService({
 
     const now = new Date();
 
+    const withdrawing =
+      (previous.crmConsent && !next.crmConsent) ||
+      (previous.marketingConsent && !next.marketingConsent);
+
+    const bindingSettings =
+      withdrawing &&
+      process.env.BOTCLAP_CONSENT_DELIVERY_ENABLED === "true"
+        ? await loadConsentBinding()
+        : null;
+
+
     // Preserve the original CRM consent start when
     // only marketing preferences change.
 
@@ -126,7 +142,22 @@ function createConsentService({
 
           "communicationConsent.policyVersion": "v1",
 
-          "communicationConsent.updatedAt": now,
+          ...(previous.crmConsent !== next.crmConsent
+            ? { "communicationConsent.updatedAt": now }
+            : {}),
+          ...(previous.marketingConsent !== next.marketingConsent
+            ? {
+                "communicationConsent.marketingConsentUpdatedAt": now,
+                "communicationConsent.marketingConsentPolicyVersion": "v1"
+              }
+            : {}),
+          ...(bindingSettings
+            ? {
+                consentSyncIntegrationRevision:
+                  bindingSettings.integrationRevision
+              }
+            : {}),
+
           consentSyncPending: true,
           consentSyncRevision: randomUUID()
         }

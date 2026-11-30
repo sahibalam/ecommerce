@@ -55,13 +55,15 @@ function createBatchService({
       consentSyncIntegrationRevision: expectedRevision,
       $or: [
         {
-          "communicationConsent.crmConsent": {
-            $ne: true
+          "communicationConsent.crmConsent": false,
+          "communicationConsent.updatedAt": {
+            $type: "date"
           }
         },
         {
-          "communicationConsent.marketingConsent": {
-            $ne: true
+          "communicationConsent.marketingConsent": false,
+          "communicationConsent.marketingConsentUpdatedAt": {
+            $type: "date"
           }
         }
       ]

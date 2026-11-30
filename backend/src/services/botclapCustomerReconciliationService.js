@@ -96,15 +96,27 @@ function createReconciliationService({
 
       if (!isEnabled()) return;
 
+      const v2 =
+        process.env.BOTCLAP_CUSTOMER_V2_ENABLED === "true";
+
       const query = {
         ...filter,
 
-        "communicationConsent.crmConsent": true,
-
-        "communicationConsent.recordedAt": {
-          $gte: since,
-          $lte: new Date()
-        }
+        ...(v2
+          ? {
+              phoneVerifiedAt: {
+                $type: "date",
+                $gte: since,
+                $lte: new Date()
+              }
+            }
+          : {
+              "communicationConsent.crmConsent": true,
+              "communicationConsent.recordedAt": {
+                $gte: since,
+                $lte: new Date()
+              }
+            })
       };
 
       if (cursor) {
@@ -157,12 +169,25 @@ function createReconciliationService({
       Model: CustomerModel,
 
       filter: {
-        isActive: true
+        isActive: true,
+        role: "customer",
+        verifiedPhoneNumber: {
+          $type: "string",
+          $gt: ""
+        },
+        phoneVerifiedAt: {
+          $type: "date",
+          $lte: new Date()
+        },
+        $expr: {
+          $eq: ["$phoneNumber", "$verifiedPhoneNumber"]
+        }
       },
 
       projection:
-        "_id firstName lastName email phoneNumber " +
-        "isActive communicationConsent",
+        "_id role firstName lastName email phoneNumber " +
+        "isActive communicationConsent crmProcessingOptOut " +
+        "+verifiedPhoneNumber +phoneVerifiedAt",
 
       cursor: customerCursor,
       cursorKey: "customerCursor",
@@ -172,26 +197,7 @@ function createReconciliationService({
         enqueue.enqueueRegisteredCustomer(record)
     });
 
-    await scan({
-      Model: OrderModel,
-
-      filter: {
-        customerId: null,
-        paymentStatus: "paid",
-        status: { $ne: "cancelled" }
-      },
-
-      projection:
-        "_id customerId email deliveryAddress " +
-        "paymentStatus status communicationConsent",
-
-      cursor: guestCursor,
-      cursorKey: "guestCursor",
-      completeKey: "guestsComplete",
-
-      handler: record =>
-        enqueue.enqueueGuestOrder(record)
-    });
+    summary.guestsComplete = true;
 
     return summary;
   }

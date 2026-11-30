@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const healthRoutes = require("./health.routes");
@@ -83,6 +82,16 @@ router.use(
 router.use(
   "/storefront/integrations",
   require("./storefrontIntegration.routes")
+);
+
+router.use(
+  "/integrations/botclap/marketing",
+  require("./botclapMarketing.routes")
+);
+
+router.use(
+  "/integrations/botclap/notifications",
+  require("./botclapNotification.routes")
 );
 
 module.exports = router;

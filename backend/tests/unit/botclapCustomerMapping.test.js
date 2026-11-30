@@ -15,6 +15,9 @@ const customer = {
   lastName: "Customer",
   email: "test@example.com",
   phoneNumber: "+919876543210",
+  verifiedPhoneNumber: "+919876543210",
+  phoneVerifiedAt: new Date(),
+  role: "customer",
   isActive: true,
   passwordHash: "must-not-be-transferred"
 };
@@ -135,6 +138,59 @@ test("refunded or cancelled guest orders are rejected", () => {
     mapGuestCustomer({
       ...guestOrder,
       status: "cancelled"
+    }, consent).eligible,
+    false
+  );
+});
+
+
+test("unverified customer cannot synchronize", () => {
+  assert.equal(
+    mapRegisteredCustomer({
+      ...customer,
+      verifiedPhoneNumber: "",
+      phoneVerifiedAt: null
+    }, consent).eligible,
+    false
+  );
+});
+
+test("changed phone requires fresh verification", () => {
+  assert.equal(
+    mapRegisteredCustomer({
+      ...customer,
+      phoneNumber: "+919876543211"
+    }, consent).eligible,
+    false
+  );
+});
+
+test("phone verification timestamp is required", () => {
+  assert.equal(
+    mapRegisteredCustomer({
+      ...customer,
+      phoneVerifiedAt: null
+    }, consent).eligible,
+    false
+  );
+});
+
+test("future phone verification timestamp is rejected", () => {
+  assert.equal(
+    mapRegisteredCustomer({
+      ...customer,
+      phoneVerifiedAt: new Date(Date.now() + 86400000)
+    }, consent).eligible,
+    false
+  );
+});
+
+test("Firebase fictional test phone cannot synchronize", () => {
+  assert.equal(
+    mapRegisteredCustomer({
+      ...customer,
+      phoneNumber: "+16505550101",
+      verifiedPhoneNumber: "+16505550101"
     }, consent).eligible,
     false
   );

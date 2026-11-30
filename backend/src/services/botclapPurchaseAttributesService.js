@@ -9,7 +9,11 @@ function createPurchaseAttributesService({
 
   async function getRegisteredPurchaseAttributes(
     customerId,
-    { since, until = new Date() } = {}
+    {
+      since,
+      until = new Date(),
+      historicalAuthorization = null
+    } = {}
   ) {
 
     if (
@@ -37,6 +41,16 @@ function createPurchaseAttributesService({
       throw new Error("INVALID_PURCHASE_SNAPSHOT_BOUND");
     }
 
+    const historical =
+      historicalAuthorization?.authorized === true &&
+      historicalAuthorization?.purchaseHistoryAuthorized === true &&
+      historicalAuthorization?.authorizationType ===
+        "service_provider_processing";
+
+    if (historicalAuthorization !== null && !historical) {
+      throw new Error("HISTORICAL_PURCHASE_NOT_AUTHORIZED");
+    }
+
     const records = await OrderModel.aggregate([
       {
         $match: {
@@ -55,12 +69,14 @@ function createPurchaseAttributesService({
             $lte: until
           },
 
-          "communicationConsent.crmConsent": true,
+          ...(!historical ? {
+            "communicationConsent.crmConsent": true,
 
-          "communicationConsent.recordedAt": {
-            $gte: since,
-            $lte: until
-          }
+            "communicationConsent.recordedAt": {
+              $gte: since,
+              $lte: until
+            }
+          } : {})
         }
       },
 

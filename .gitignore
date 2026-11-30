@@ -69,3 +69,6 @@ storefront-test.log
 /botclap-deployment-tests.log
 /firebase-final-tests.log
 /firebase-regression-tests.log
+
+# Local CRM development backups
+/crm-firebase-backup-*/

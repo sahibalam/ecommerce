@@ -132,18 +132,22 @@ const settings = {
   credential: {}
 };
 
-test("unverified permission blocks dispatch before decrypt and network", async () => {
-  for (const permission of [undefined, false]) {
+test("legacy V1 dispatch is blocked regardless of permission", async () => {
+  for (const permission of [undefined, false, true]) {
     let requests = 0;
     let decryptions = 0;
+    let settingsReads = 0;
 
     const dispatcher = createCustomerDispatcher({
       isEnabled: () => true,
 
-      loadSettings: async () => ({
-        ...settings,
-        contactsWriteAllowed: permission
-      }),
+      loadSettings: async () => {
+        settingsReads++;
+        return {
+          ...settings,
+          contactsWriteAllowed: permission
+        };
+      },
 
       decrypt: () => {
         decryptions++;
@@ -156,68 +160,74 @@ test("unverified permission blocks dispatch before decrypt and network", async (
       }
     });
 
-    const result = await dispatcher.dispatch(
-      payload,
-      1
-    );
+    const result = await dispatcher.dispatch(payload, 1);
 
     assert.equal(result.accepted, false);
-    assert.equal(result.cancelled, true);
+    assert.equal(result.paused, true);
+    assert.equal(result.code, "BASIC_CONTACT_ONLY");
+    assert.equal(settingsReads, 0);
     assert.equal(decryptions, 0);
     assert.equal(requests, 0);
   }
 });
 
-test("verified permission allows mocked contact dispatch", async () => {
+test("basic V2 dispatch remains blocked until safe activation", async () => {
   let requests = 0;
+  let decryptions = 0;
+  let settingsReads = 0;
 
   const dispatcher = createCustomerDispatcher({
     isEnabled: () => true,
 
-    loadSettings: async () => ({
-      ...settings,
-      contactsWriteAllowed: true
-    }),
+    loadSettings: async () => {
+      settingsReads++;
+      return {
+        ...settings,
+        contactsWriteAllowed: true
+      };
+    },
 
-    decrypt: () => key,
+    decrypt: () => {
+      decryptions++;
+      return key;
+    },
 
-    fetchImpl: async (url, options) => {
+    fetchImpl: async () => {
       requests++;
-
-      assert.equal(
-        url,
-        "https://botclap.com/api/integrations/v1/contacts/upsert"
-      );
-
-      assert.equal(options.method, "POST");
-
-      assert.equal(
-        options.headers.Authorization,
-        "Bearer " + key
-      );
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          synchronized: true
-        }),
-        {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
-      );
+      throw new Error("Unexpected network request");
     }
   });
 
-  const result = await dispatcher.dispatch(
-    payload,
-    1
-  );
+  const input = {
+    version: 2,
+    source: "ecommerce",
+    customerType: "registered",
+    referenceId: "a".repeat(24),
+    name: "Offline Customer",
+    phoneNumber: "919876543210",
+    email: "offline@example.com",
+    phoneVerifiedAt: new Date().toISOString(),
+    processingAuthorization: {
+      type: "service_provider_processing",
+      policyVersion: "v1",
+      approvalReference: "offline-test",
+      approvedAt: new Date().toISOString(),
+      purchaseHistoryAuthorized: false
+    },
+    marketingConsent: false
+  };
 
-  assert.equal(result.accepted, true);
-  assert.equal(requests, 1);
+  const result = await dispatcher.dispatch(input, 1);
+
+  assert.equal(result.accepted, false);
+  assert.equal(result.paused, true);
+  assert.equal(
+    result.code,
+    "CUSTOMER_V2_ACTIVATION_PENDING"
+  );
+  assert.equal(settingsReads, 0);
+  assert.equal(decryptions, 0);
+  assert.equal(requests, 0);
 });
 
 test("database remains disconnected", () => {

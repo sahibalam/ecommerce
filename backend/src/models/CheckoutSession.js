@@ -20,6 +20,12 @@ const schema = new mongoose.Schema({
     required: true
   },
 
+  whatsappOrderUpdates: {
+    allowed: { type: Boolean, default: false },
+    recordedAt: { type: Date, default: null },
+    policyVersion: { type: String, default: "" }
+  },
+
   communicationConsent: {
     crmConsent: {
       type: Boolean,

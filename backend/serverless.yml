@@ -80,3 +80,29 @@ functions:
       - schedule:
           rate: rate(1 minute)
           enabled: false
+
+
+  botclapConsentDelivery:
+    name: beauty-ecommerce-production-botclap-consent-delivery
+    handler: src/jobs/botclapConsentDeliveryHandler.handler
+    timeout: 28
+    reservedConcurrency: 1
+    environment:
+      BOTCLAP_CONSENT_DELIVERY_ENABLED: 'false'
+    events:
+      - schedule:
+          rate: rate(1 minute)
+          enabled: false
+
+
+  botclapEventDispatch:
+    name: beauty-ecommerce-production-botclap-event-dispatch
+    handler: src/jobs/botclapEventHandler.handler
+    timeout: 28
+    reservedConcurrency: 1
+    environment:
+      BOTCLAP_EVENT_DISPATCH_ENABLED: 'false'
+    events:
+      - schedule:
+          rate: rate(1 minute)
+          enabled: false

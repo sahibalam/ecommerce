@@ -19,6 +19,7 @@ const objectId = z.string()
   .transform(value => value.toLowerCase());
 
 const guestCheckoutSchema = z.object({
+  whatsappOrderUpdates: z.boolean().default(false),
   crmConsent: z.boolean().default(false),
   marketingConsent: z.boolean().default(false),
 
@@ -30,6 +31,7 @@ const guestCheckoutSchema = z.object({
 }).strict();
 
 const customerCheckoutSchema = z.object({
+  whatsappOrderUpdates: z.boolean().default(false),
   crmConsent: z.boolean().default(false),
   marketingConsent: z.boolean().default(false),
 

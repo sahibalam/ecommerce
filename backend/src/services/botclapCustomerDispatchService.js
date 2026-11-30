@@ -11,6 +11,13 @@ const {
   customerSyncSchema
 } = require("../validators/botclapCustomerValidation");
 
+const {
+  customerSyncV2Schema
+} = require("../validators/botclapCustomerV2Validation");
+
+const CONTACT_V2_URL =
+  "https://botclap.com/api/integrations/v2/contacts/upsert";
+
 const CONTACT_URL =
   "https://botclap.com/api/integrations/v1/contacts/upsert";
 
@@ -70,6 +77,25 @@ function createCustomerDispatcher({
 } = {}) {
 
   async function dispatch(input, integrationRevision) {
+    const isV2 = input?.version === 2;
+    // This store uses basic contacts only; never fall back to V1 purchase sharing.
+    if (!isV2 || Object.hasOwn(input, "purchaseAttributes") ||
+        input.processingAuthorization?.purchaseHistoryAuthorized !== false) {
+      return { ...failure("BASIC_CONTACT_ONLY"), paused: true };
+    }
+
+    // V2 remains blocked until the receiver and
+    // authorization safeguards are fully integrated.
+    if (
+      process.env.BOTCLAP_CUSTOMER_V2_ENABLED !== "true" ||
+      process.env.BOTCLAP_PROCESSING_APPROVED !== "true" ||
+      process.env.BOTCLAP_BASIC_CONTACT_ACTIVATION_ENABLED !== "true"
+    ) {
+      return {
+        ...failure("CUSTOMER_V2_ACTIVATION_PENDING"),
+        paused: true
+      };
+    }
     if (!isEnabled()) {
       return {
         ...failure("CUSTOMER_DISPATCH_DISABLED"),
@@ -77,7 +103,11 @@ function createCustomerDispatcher({
       };
     }
 
-    const parsed = customerSyncSchema.safeParse(input);
+    const schema = isV2
+      ? customerSyncV2Schema
+      : customerSyncSchema;
+
+    const parsed = schema.safeParse(input);
 
     if (!parsed.success) {
       return failure("INVALID_CUSTOMER_PAYLOAD");
@@ -133,7 +163,8 @@ function createCustomerDispatcher({
     }
 
     try {
-      const response = await fetchImpl(CONTACT_URL, {
+      const response = await fetchImpl(
+        isV2 ? CONTACT_V2_URL : CONTACT_URL, {
         method: "POST",
         redirect: "error",
         cache: "no-store",
@@ -188,5 +219,6 @@ function createCustomerDispatcher({
 module.exports = {
   ...createCustomerDispatcher(),
   createCustomerDispatcher,
-  CONTACT_URL
+  CONTACT_URL,
+  CONTACT_V2_URL
 };

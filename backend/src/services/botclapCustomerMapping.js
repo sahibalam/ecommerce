@@ -1,6 +1,10 @@
 "use strict";
 
 const {
+  evaluateCustomer
+} = require("./botclapCrmEligibilityService");
+
+const {
   customerSyncSchema
 } = require("../validators/botclapCustomerValidation");
 
@@ -69,11 +73,12 @@ function buildPayload(data, consent) {
 }
 
 function mapRegisteredCustomer(customer, consent) {
-  if (!customer || customer.isActive !== true) {
-    return {
-      eligible: false,
-      reason: "CUSTOMER_UNAVAILABLE"
-    };
+  const eligibility = evaluateCustomer(customer, {
+    dataSharingAuthorized: consent?.crmConsent === true
+  });
+
+  if (!eligibility.eligible) {
+    return eligibility;
   }
 
   return buildPayload({

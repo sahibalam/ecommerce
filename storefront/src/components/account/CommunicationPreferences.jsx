@@ -87,8 +87,7 @@ export default function CommunicationPreferences() {
       const consent = unwrap(
         await client.patch(ENDPOINT, {
           crmConsent: form.crmConsent,
-          marketingConsent:
-            form.crmConsent && form.marketingConsent
+          marketingConsent: form.marketingConsent
         })
       );
 
@@ -161,29 +160,28 @@ export default function CommunicationPreferences() {
             }}
           >
             <legend className="customer-help">
-              Optional permissions
+              Communication choices
             </legend>
 
-            <label style={{
-              display: "flex",
-              gap: "10px",
-              alignItems: "flex-start"
-            }}>
-              <input
-                type="checkbox"
-                checked={form.crmConsent}
-                onChange={event =>
-                  changeCrm(event.target.checked)
-                }
-              />
+            {saved?.crmConsent && (
+              <div>
+                <p className="customer-help">
+                  You can withdraw your existing customer
+                  data-sharing permission.
+                </p>
 
-              <span>
-                <strong>Customer support & CRM</strong>
-                <br />
-                Allow sharing of eligible contact and
-                purchase information with BotClap.
-              </span>
-            </label>
+                <button
+                  type="button"
+                  className="customer-outline-button"
+                  disabled={!form.crmConsent}
+                  onClick={() => changeCrm(false)}
+                >
+                  {form.crmConsent
+                    ? "Withdraw data-sharing permission"
+                    : "Withdrawal pending — save preferences"}
+                </button>
+              </div>
+            )}
 
             <label style={{
               display: "flex",
@@ -193,7 +191,6 @@ export default function CommunicationPreferences() {
               <input
                 type="checkbox"
                 checked={form.marketingConsent}
-                disabled={!form.crmConsent}
                 onChange={event => {
                   setForm(previous => ({
                     ...previous,
@@ -214,8 +211,8 @@ export default function CommunicationPreferences() {
           </fieldset>
 
           <p className="customer-help">
-            These permissions are optional and do not
-            affect your ability to shop or view orders.
+            Promotional communication is optional and
+            does not affect your ability to shop or view orders.
           </p>
 
           <button

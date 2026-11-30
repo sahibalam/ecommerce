@@ -27,6 +27,13 @@ function evaluateCustomer(customer, options = {}) {
     };
   }
 
+  if (phone === "16505550101") {
+    return {
+      eligible: false,
+      reason: "TEST_PHONE_NOT_ALLOWED"
+    };
+  }
+
   const verifiedPhone = normalizePhone(
     customer.verifiedPhoneNumber
   );

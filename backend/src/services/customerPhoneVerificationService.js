@@ -257,6 +257,34 @@ async function verifyCustomerPhone(customerId, idToken) {
     );
   }
 
+  // CRM synchronization must never block phone verification.
+  if (
+    process.env.BOTCLAP_CUSTOMER_ENQUEUE_ENABLED === "true"
+  ) {
+    try {
+      const latest = await Customer.findOne({
+        _id: customerId,
+        role: "customer",
+        isActive: true,
+        phoneNumber: phone
+      }).select(
+        "_id role firstName lastName email phoneNumber " +
+        "isActive communicationConsent crmProcessingOptOut " +
+        "+verifiedPhoneNumber +phoneVerifiedAt"
+      ).lean();
+
+      if (latest) {
+        const enqueue = require(
+          "./botclapCustomerEnqueueService"
+        );
+
+        await enqueue.refreshRegisteredCustomer(latest);
+      }
+    } catch {
+      console.warn("CRM_ENQUEUE_AFTER_VERIFICATION_UNAVAILABLE");
+    }
+  }
+
   return presentStatus(customer);
 }
 

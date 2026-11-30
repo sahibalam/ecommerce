@@ -19,8 +19,12 @@ test("strict consent validation", () => {
     marketingConsent: false
   }).success, true);
 
+  assert.equal(customerConsentSchema.safeParse({
+    crmConsent: false,
+    marketingConsent: true
+  }).success, true);
+
   for (const input of [
-    { crmConsent: false, marketingConsent: true },
     { crmConsent: "true", marketingConsent: false },
     { crmConsent: true },
     {

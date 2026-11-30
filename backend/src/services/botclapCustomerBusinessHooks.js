@@ -6,6 +6,10 @@ const enqueue = require(
   "./botclapCustomerEnqueueService"
 );
 
+function isV2Mode() {
+  return process.env.BOTCLAP_CUSTOMER_V2_ENABLED === "true";
+}
+
 function createBusinessHooks({
   CustomerModel = Customer,
   enqueueService = enqueue,
@@ -35,7 +39,8 @@ function createBusinessHooks({
     try {
       if (
         customer?.isActive !== true ||
-        customer?.communicationConsent?.crmConsent !== true
+        (!isV2Mode() &&
+          customer?.communicationConsent?.crmConsent !== true)
       ) {
         return skipped("CUSTOMER_NOT_ELIGIBLE");
       }
@@ -73,8 +78,9 @@ function createBusinessHooks({
     try {
       const customer = await CustomerModel.findById(id)
         .select(
-          "_id firstName lastName email phoneNumber " +
-          "isActive communicationConsent"
+          "_id role firstName lastName email phoneNumber " +
+          "isActive communicationConsent crmProcessingOptOut " +
+          "+verifiedPhoneNumber +phoneVerifiedAt"
         )
         .maxTimeMS(3000)
         .lean();
@@ -82,7 +88,8 @@ function createBusinessHooks({
       if (
         !customer ||
         customer.isActive !== true ||
-        customer.communicationConsent?.crmConsent !== true
+        (!isV2Mode() &&
+          customer.communicationConsent?.crmConsent !== true)
       ) {
         return skipped("CUSTOMER_NOT_ELIGIBLE");
       }
@@ -107,7 +114,8 @@ function createBusinessHooks({
     if (
       order?.paymentStatus !== "paid" ||
       order?.status === "cancelled" ||
-      order?.communicationConsent?.crmConsent !== true
+      (!isV2Mode() &&
+        order?.communicationConsent?.crmConsent !== true)
     ) {
       return skipped("ORDER_NOT_ELIGIBLE");
     }
@@ -118,7 +126,8 @@ function createBusinessHooks({
   async function afterCancellation(order) {
     if (
       order?.status !== "cancelled" ||
-      order?.communicationConsent?.crmConsent !== true
+      (!isV2Mode() &&
+        order?.communicationConsent?.crmConsent !== true)
     ) {
       return skipped("ORDER_NOT_ELIGIBLE");
     }
@@ -128,6 +137,7 @@ function createBusinessHooks({
 
   return {
     afterRegistration,
+    refreshCustomer,
     afterPayment,
     afterCancellation
   };

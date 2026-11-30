@@ -81,6 +81,21 @@ async function updateCustomerProfile(customerId, input) {
     throw error;
   }
 
+  if (
+    !phoneChanged &&
+    process.env.BOTCLAP_CUSTOMER_ENQUEUE_ENABLED === "true"
+  ) {
+    try {
+      const crmHooks = require(
+        "./botclapCustomerBusinessHooks"
+      );
+
+      await crmHooks.refreshCustomer(customerId);
+    } catch {
+      console.warn("CRM_PROFILE_REFRESH_UNAVAILABLE");
+    }
+  }
+
   return getPublicCustomer(customer);
 }
 

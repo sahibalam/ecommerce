@@ -80,6 +80,16 @@ const customerSchema = new mongoose.Schema({
       type: Boolean,
       default: false
     },
+
+    marketingConsentUpdatedAt: {
+      type: Date,
+      default: null
+    },
+
+    marketingConsentPolicyVersion: {
+      type: String,
+      default: ""
+    },
     recordedAt: {
       type: Date,
       default: null

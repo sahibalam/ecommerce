@@ -42,22 +42,6 @@ function createConsentDeliveryService({
       };
     }
 
-    const consent = customer.communicationConsent;
-
-    const crmWithdrawn =
-      consent?.crmConsent !== true;
-
-    const marketingWithdrawn =
-      crmWithdrawn ||
-      consent?.marketingConsent !== true;
-
-    if (!crmWithdrawn && !marketingWithdrawn) {
-      return {
-        accepted: false,
-        code: "REGRANT_NOT_SUPPORTED"
-      };
-    }
-
     if (
       !customer.consentSyncIntegrationRevision ||
       customer.consentSyncIntegrationRevision !==
@@ -68,6 +52,34 @@ function createConsentDeliveryService({
         code: "INTEGRATION_BINDING_REQUIRED"
       };
     }
+
+    const consent = customer.communicationConsent;
+
+    const crmWithdrawn =
+      consent?.crmConsent === false &&
+      Number.isFinite(Date.parse(consent?.updatedAt)) &&
+      Date.parse(consent.updatedAt) <= Date.now();
+
+    const marketingWithdrawn =
+      crmWithdrawn ||
+      (
+        consent?.marketingConsent === false &&
+        Number.isFinite(
+          Date.parse(consent?.marketingConsentUpdatedAt)
+        ) &&
+        Date.parse(
+          consent.marketingConsentUpdatedAt
+        ) <= Date.now()
+      );
+
+    if (!crmWithdrawn && !marketingWithdrawn) {
+      return {
+        accepted: false,
+        code: "REGRANT_NOT_SUPPORTED"
+      };
+    }
+
+
 
     if (!settings?.credential) {
       return {

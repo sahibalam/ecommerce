@@ -235,6 +235,10 @@ async function updateStatus(adminId, id, input) {
     await crmHooks.afterCancellation(order);
   }
 
+  if (["shipped", "delivered"].includes(order.status)) {
+    await require("./botclapOrderEventHooks").record(order, ["order." + order.status]);
+  }
+
   return presentDetails(order.toObject());
 }
 

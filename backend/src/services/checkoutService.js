@@ -182,6 +182,11 @@ async function createCheckout(customerId, input) {
     email: input.email,
     deliveryAddress: address,
 
+    whatsappOrderUpdates: {
+      allowed: input.whatsappOrderUpdates === true,
+      recordedAt: input.whatsappOrderUpdates === true ? new Date() : null,
+      policyVersion: input.whatsappOrderUpdates === true ? "v1" : ""
+    },
     communicationConsent: {
       crmConsent: input.crmConsent === true,
       marketingConsent:

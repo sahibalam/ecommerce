@@ -113,7 +113,7 @@ test("explicit start date required to prevent automatic historical sync", async 
   assert.equal(f.calls.length, 0);
 });
 
-test("consenting registered customers and paid guests are selected", async () => {
+test("only eligible registered customers are reconciled", async () => {
   const f = fixture();
 
   const service =
@@ -126,8 +126,11 @@ test("consenting registered customers and paid guests are selected", async () =>
     limit: 10
   });
 
-  assert.equal(result.scanned, 2);
-  assert.equal(result.queued, 2);
+  assert.equal(result.scanned, 1);
+  assert.equal(result.queued, 1);
+
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].type, "customer");
 
   assert.equal(
     f.calls[0].filter.isActive,
@@ -148,30 +151,90 @@ test("consenting registered customers and paid guests are selected", async () =>
     since
   );
 
-  assert.equal(
-    f.calls[1].filter.paymentStatus,
-    "paid"
-  );
-
-  assert.equal(
-    f.calls[1].filter.customerId,
-    null
-  );
-
   assert.deepEqual(
-    f.calls[1].filter.status,
-    { $ne: "cancelled" }
+    f.jobs,
+    ["a".repeat(24)]
   );
 
   assert.equal(
     result.customerCursor,
     "a".repeat(24)
   );
+});
 
-  assert.equal(
-    result.guestCursor,
-    "b".repeat(24)
-  );
+test("guest orders are never scanned or enqueued", async () => {
+  const f = fixture();
+
+  const service = createReconciliationService({
+    ...f.options,
+
+    OrderModel: {
+      find() {
+        throw new Error("Guest scan must remain disabled");
+      }
+    },
+
+    enqueue: {
+      ...f.options.enqueue,
+
+      async enqueueGuestOrder() {
+        throw new Error("Guest enqueue must remain disabled");
+      }
+    }
+  });
+
+  const result = await service.reconcile({
+    since: new Date("2026-01-01T00:00:00.000Z"),
+    limit: 10
+  });
+
+  assert.equal(result.scanned, 1);
+  assert.equal(result.queued, 1);
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(f.jobs, ["a".repeat(24)]);
+});
+
+test("V2 reconciliation selects verified registered customers", async () => {
+  const previous = process.env.BOTCLAP_CUSTOMER_V2_ENABLED;
+
+  process.env.BOTCLAP_CUSTOMER_V2_ENABLED = "true";
+
+  try {
+    const f = fixture();
+
+    const service =
+      createReconciliationService(f.options);
+
+    const since = new Date("2026-01-01T00:00:00.000Z");
+
+    const result = await service.reconcile({
+      since,
+      limit: 10
+    });
+
+    const filter = f.calls[0].filter;
+
+    assert.equal(filter.isActive, true);
+    assert.equal(filter.role, "customer");
+    assert.equal(filter.phoneVerifiedAt.$type, "date");
+    assert.equal(filter.phoneVerifiedAt.$gte, since);
+
+    assert.equal(
+      "communicationConsent.crmConsent" in filter,
+      false
+    );
+
+    assert.equal(f.calls.length, 1);
+    assert.equal(result.scanned, 1);
+    assert.equal(result.queued, 1);
+
+  } finally {
+    if (previous === undefined) {
+      delete process.env.BOTCLAP_CUSTOMER_V2_ENABLED;
+    } else {
+      process.env.BOTCLAP_CUSTOMER_V2_ENABLED = previous;
+    }
+  }
 });
 
 test("queue failure does not advance failed record cursor", async () => {

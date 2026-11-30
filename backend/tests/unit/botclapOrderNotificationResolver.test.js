@@ -1,0 +1,7 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {resolveNotification}=require("../../src/services/botclapOrderNotificationResolver");
+const customer={_id:"c",role:"customer",isActive:true,phoneNumber:"+919876543210",verifiedPhoneNumber:"+919876543210",phoneVerifiedAt:new Date()};
+const order={_id:"o",customerId:"c",paymentStatus:"paid",status:"confirmed",currency:"INR",totalPayable:149999,orderNumber:"ORD-1",deliveryAddress:{recipientName:"Test Customer",phoneNumber:customer.phoneNumber}};
+const event={entityId:"o",eventType:"order.confirmed"};
+test("minimal authorized notification",()=>{assert.deepEqual(resolveNotification(event, {...order, whatsappOrderUpdates: {allowed:true, recordedAt:new Date(Date.now()-1000), policyVersion:"v1"}},customer,true),{eventType:event.eventType,recipient:"919876543210",values:{customerName:"Test Customer",orderNumber:"ORD-1",orderAmount:"INR 1499.99"}});});
+test("denies unauthorized, mismatched, withdrawn, refunded and stale shipment",()=>{assert.equal(resolveNotification(event,order,customer),null);assert.equal(resolveNotification(event,order,{...customer,verifiedPhoneNumber:""},true),null);assert.equal(resolveNotification(event,order,{...customer,crmProcessingOptOut:true},true),null);assert.equal(resolveNotification(event,{...order,paymentStatus:"refunded"},customer,true),null);assert.equal(resolveNotification({...event,eventType:"order.shipped"},order,customer,true),null);});

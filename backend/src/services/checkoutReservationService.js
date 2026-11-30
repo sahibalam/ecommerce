@@ -1,3 +1,4 @@
+const { copyOrderUpdatePermission } = require("./botclapOrderUpdatePermission");
 const { createHash } = require("node:crypto");
 
 const Checkout = require("../models/CheckoutSession");
@@ -176,6 +177,7 @@ async function reserveCheckout(customerId, token) {
         email: checkout.email,
         deliveryAddress: checkout.deliveryAddress,
 
+        whatsappOrderUpdates: copyOrderUpdatePermission(checkout.whatsappOrderUpdates),
         communicationConsent: {
           crmConsent:
             checkout.communicationConsent?.crmConsent === true,

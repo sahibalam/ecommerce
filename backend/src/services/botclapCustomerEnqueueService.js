@@ -9,6 +9,59 @@ const {
   mapGuestCustomer
 } = require("./botclapCustomerMapping");
 
+const {
+  evaluateCustomer
+} = require("./botclapCrmEligibilityService");
+
+function mapQueueCustomer(customer) {
+  if (
+    process.env.BOTCLAP_CUSTOMER_V2_ENABLED !== "true"
+  ) {
+    return mapRegisteredCustomer(
+      customer,
+      customer?.communicationConsent
+    );
+  }
+
+  const consent = customer?.communicationConsent;
+
+  if (
+    customer?.role !== "customer" ||
+    customer?.crmProcessingOptOut === true ||
+    (
+      consent?.crmConsent === false &&
+      consent?.updatedAt
+    )
+  ) {
+    return {
+      eligible: false,
+      reason: "CUSTOMER_NOT_ELIGIBLE"
+    };
+  }
+
+  // This check permits internal queueing only.
+  // It does not authorize external data sharing.
+  const eligibility = evaluateCustomer(customer, {
+    dataSharingAuthorized: true
+  });
+
+  if (!eligibility.eligible) return eligibility;
+
+  const referenceId = String(customer._id || "");
+
+  if (!/^[a-f0-9]{24}$/.test(referenceId)) {
+    return {
+      eligible: false,
+      reason: "INVALID_CUSTOMER_ID"
+    };
+  }
+
+  return {
+    eligible: true,
+    payload: { referenceId }
+  };
+}
+
 async function readSettings() {
   return Settings.findById("store")
     .select(
@@ -78,10 +131,7 @@ function createEnqueueService({
 
     try {
       return await enqueueMapped(
-        mapRegisteredCustomer(
-          customer,
-          customer?.communicationConsent
-        ),
+        mapQueueCustomer(customer),
         "registered"
       );
 
@@ -103,10 +153,7 @@ function createEnqueueService({
 
     try {
       return await enqueueMapped(
-        mapRegisteredCustomer(
-          customer,
-          customer?.communicationConsent
-        ),
+        mapQueueCustomer(customer),
         "registered",
         true
       );
@@ -119,29 +166,11 @@ function createEnqueueService({
     }
   }
 
-  async function enqueueGuestOrder(order) {
-    if (!isEnabled()) {
-      return {
-        queued: false,
-        reason: "CUSTOMER_ENQUEUE_DISABLED"
-      };
-    }
-
-    try {
-      return await enqueueMapped(
-        mapGuestCustomer(
-          order,
-          order?.communicationConsent
-        ),
-        "guest"
-      );
-
-    } catch {
-      return {
-        queued: false,
-        reason: "CUSTOMER_ENQUEUE_UNAVAILABLE"
-      };
-    }
+  async function enqueueGuestOrder() {
+    return {
+      queued: false,
+      reason: "GUEST_PHONE_OWNERSHIP_UNVERIFIED"
+    };
   }
 
   return {
@@ -153,5 +182,6 @@ function createEnqueueService({
 
 module.exports = {
   ...createEnqueueService(),
-  createEnqueueService
+  createEnqueueService,
+  mapQueueCustomer
 };

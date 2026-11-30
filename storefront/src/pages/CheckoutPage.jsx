@@ -86,6 +86,7 @@ function CheckoutSession({ customer, authBusy }) {
   } = useCart();
 
   const [email, setEmail] = useState(customer?.email || "");
+  const [whatsappOrderUpdates, setWhatsappOrderUpdates] = useState(false);
 
   const [address, setAddress] = useState(
     () => emptyAddress(customer || {})
@@ -242,6 +243,7 @@ function CheckoutSession({ customer, authBusy }) {
 
       const input = customer
         ? {
+            whatsappOrderUpdates,
             email: details.email,
             cartRevision: cart.revision,
             ...(selected === "new"
@@ -250,6 +252,7 @@ function CheckoutSession({ customer, authBusy }) {
           }
         : {
             ...details,
+            whatsappOrderUpdates,
             items: cart.items.map(item => ({
               productId: item.productId,
               variantId: item.variantId || null,
@@ -280,6 +283,7 @@ function CheckoutSession({ customer, authBusy }) {
 
       setReview({
         ...details,
+        whatsappOrderUpdates,
         address: checkout.address,
         fingerprint: before,
         cart: latest,
@@ -618,6 +622,7 @@ function CheckoutSession({ customer, authBusy }) {
                 {" — "}{review.address.pincode}
               </p>
               <p>India</p>
+              <p>WhatsApp order updates: {review.whatsappOrderUpdates ? "Enabled" : "Not requested"}</p>
 
               <button
                 type="button"
@@ -754,6 +759,17 @@ function CheckoutSession({ customer, authBusy }) {
               </div>
 
 
+              <div className="checkout-panel">
+                <h2>WhatsApp order updates</h2>
+                <label className="checkout-address-option">
+                  <input type="checkbox" checked={whatsappOrderUpdates}
+                    disabled={busy || authBusy}
+                    onChange={event => setWhatsappOrderUpdates(event.target.checked)} />
+                  <span>Send me order and delivery updates on WhatsApp.
+                    <small>Optional. No promotional messages.</small>
+                  </span>
+                </label>
+              </div>
               <button
                 type="submit"
                 className="cart-primary"
