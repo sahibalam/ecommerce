@@ -87,3 +87,31 @@ associated AWS services are free.
 - Never commit environment secrets or deployment artifacts
 - Resolved Serverless templates may contain secrets
 - Keep ACM validation DNS records for certificate renewal
+
+## CloudFront Canonical Domain Redirect
+
+Configured on 2026-11-30.
+
+Function: beauty-ecommerce-domain-redirect
+Runtime: cloudfront-js-2.0
+Event: Viewer request
+Cache behavior: Default (*)
+
+Redirect mappings:
+
+- d1p4nyda3f8sje.cloudfront.net
+  -> https://myecommerce.de5.net
+
+- d3tie06qfdq03l.cloudfront.net
+  -> https://admin.myecommerce.de5.net
+
+Both default domains return HTTP 301.
+Both custom domains return HTTP 200.
+Query parameter preservation verified with source=test.
+
+Backend CORS allowlist remains unchanged.
+Do not add default CloudFront domains to the CORS
+allowlist or weaken secure cookie authentication.
+
+During future frontend hosting migration, preserve
+canonical domain redirects and API origin security.
