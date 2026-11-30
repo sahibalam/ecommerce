@@ -35,6 +35,7 @@ const ProductVariantsPage = lazy(() => import("./pages/products/ProductVariantsP
 const InventoryPage = lazy(() => import("./pages/inventory/InventoryPage"));
 const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
+const IntegrationsPage = lazy(() => import("./pages/integrations/IntegrationsPage"));
 const ShippingPage = lazy(() => import("./pages/shipping/ShippingPage"));
 
 
@@ -108,6 +109,8 @@ const router = createBrowserRouter(
       ? <InventoryPage />
       : item.path === "/shipping"
       ? <ShippingPage />
+      : item.path === "/integrations"
+      ? <IntegrationsPage />
       : item.path === "/settings"
       ? <SettingsPage />
       : item.path === "/categories" ? (

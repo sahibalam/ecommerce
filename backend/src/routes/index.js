@@ -75,4 +75,14 @@ router.use(
   require("./customerOrder.routes")
 );
 
+router.use(
+  "/admin/integrations/botclap",
+  require("./adminBotclapIntegration.routes")
+);
+
+router.use(
+  "/storefront/integrations",
+  require("./storefrontIntegration.routes")
+);
+
 module.exports = router;

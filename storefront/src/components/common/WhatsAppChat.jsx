@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 
 import { brand } from "../../config/brand";
+import useWhatsAppConfig from "../../hooks/useWhatsAppConfig";
 
 import {
   buildWhatsAppUrl,
@@ -16,6 +17,8 @@ export default function WhatsAppChat({
   productUrl,
   floating = false
 }) {
+  const config = useWhatsAppConfig();
+
   const message = productName
     ? buildProductEnquiry({
         productName,
@@ -25,7 +28,7 @@ export default function WhatsAppChat({
     : buildGeneralEnquiry(brand.name);
 
   const href = buildWhatsAppUrl(
-    brand.contact.whatsapp,
+    config.enabled ? config.whatsappNumber : "",
     message
   );
 

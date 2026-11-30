@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
+import WhatsAppConfigProvider from "../context/WhatsAppConfigProvider";
 
 import WhatsAppChat from
   "../components/common/WhatsAppChat";
@@ -16,6 +17,7 @@ export default function StorefrontLayout() {
     !/^\/(checkout|cart|account)(\/|$)/i.test(pathname);
 
   return (
+    <WhatsAppConfigProvider>
     <div className="storefront">
       <a className="skip-link" href="#main-content">
         Skip to content
@@ -35,5 +37,6 @@ export default function StorefrontLayout() {
 
       {showWhatsApp && <WhatsAppChat floating />}
     </div>
+    </WhatsAppConfigProvider>
   );
 }

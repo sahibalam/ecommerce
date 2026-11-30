@@ -4,6 +4,7 @@ import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 import { Instagram, Facebook, Youtube } from "../common/SocialIcons";
 
 import { brand } from "../../config/brand";
+import useWhatsAppConfig from "../../hooks/useWhatsAppConfig";
 
 import {
   buildWhatsAppUrl,
@@ -104,6 +105,7 @@ function SocialLinks() {
 
 function ContactInformation() {
   const contact = brand.contact;
+  const config = useWhatsAppConfig();
 
   const email =
     typeof contact.email === "string" &&
@@ -119,7 +121,7 @@ function ContactInformation() {
   const validPhone = /^\+?[0-9]{7,15}$/.test(phone);
 
   const whatsappUrl = buildWhatsAppUrl(
-    contact.whatsapp,
+    config.enabled ? config.whatsappNumber : "",
     buildGeneralEnquiry(brand.name)
   );
 
