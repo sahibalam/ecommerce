@@ -87,9 +87,6 @@ function CheckoutSession({ customer, authBusy }) {
 
   const [email, setEmail] = useState(customer?.email || "");
 
-  const [crmConsent, setCrmConsent] = useState(false);
-  const [marketingConsent, setMarketingConsent] =
-    useState(false);
   const [address, setAddress] = useState(
     () => emptyAddress(customer || {})
   );
@@ -262,12 +259,7 @@ function CheckoutSession({ customer, authBusy }) {
 
       const checkout = await createCheckout(
         customer,
-        {
-          ...input,
-          crmConsent,
-          marketingConsent:
-            crmConsent && marketingConsent
-        }
+        input
       );
 
       const latest = checkout.cart;
@@ -761,64 +753,6 @@ function CheckoutSession({ customer, authBusy }) {
                 />
               </div>
 
-              <fieldset
-                className="checkout-panel"
-                disabled={busy || authBusy}
-              >
-                <legend>Communication preferences</legend>
-
-                <label style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "8px",
-                  marginBottom: "12px"
-                }}>
-                  <input
-                    type="checkbox"
-                    checked={crmConsent}
-                    onChange={event => {
-                      const checked = event.target.checked;
-                      setCrmConsent(checked);
-
-                      if (!checked) {
-                        setMarketingConsent(false);
-                      }
-                    }}
-                  />
-
-                  <span>
-                    I agree to share my own contact details
-                    with BotClap for customer support and
-                    communication.
-                  </span>
-                </label>
-
-                <label style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "8px",
-                  marginBottom: "12px"
-                }}>
-                  <input
-                    type="checkbox"
-                    checked={marketingConsent}
-                    disabled={!crmConsent}
-                    onChange={event =>
-                      setMarketingConsent(event.target.checked)
-                    }
-                  />
-
-                  <span>
-                    I agree to receive promotional offers
-                    and product updates on WhatsApp.
-                  </span>
-                </label>
-
-                <small>
-                  Both preferences are optional.
-                  Only opt in for your own contact details.
-                </small>
-              </fieldset>
 
               <button
                 type="submit"

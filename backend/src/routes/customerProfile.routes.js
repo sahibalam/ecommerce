@@ -29,6 +29,13 @@ const consentController = require(
 router.get("/consent", consentController.getConsent);
 router.patch("/consent", consentController.updateConsent);
 
+const phoneController = require(
+  "../controllers/customerPhoneVerificationController"
+);
+
+router.get("/phone/status", phoneController.getStatus);
+router.post("/phone/verify", phoneController.verifyPhone);
+
 router.patch("/", updateProfile);
 
 module.exports = router;

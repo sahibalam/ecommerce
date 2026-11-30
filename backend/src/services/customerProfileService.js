@@ -24,17 +24,48 @@ async function updateCustomerProfile(customerId, input) {
     phoneNumber
   } = parsed.data;
 
+  const current = await Customer.findOne({
+    _id: customerId,
+    isActive: true,
+    role: "customer"
+  }).select("phoneNumber").lean();
+
+  if (!current) {
+    throw Object.assign(
+      new Error("Customer account unavailable"),
+      {
+        statusCode: 401,
+        code: "CUSTOMER_SESSION_INVALID"
+      }
+    );
+  }
+
+  const previousPhone = current.phoneNumber || "";
+
+  const phoneChanged = previousPhone !== phoneNumber;
+
+  const verificationReset = phoneChanged
+    ? {
+        verifiedPhoneNumber: "",
+        phoneVerifiedAt: null
+      }
+    : {};
+
   const customer = await Customer.findOneAndUpdate(
     {
       _id: customerId,
       isActive: true,
-      role: "customer"
+      role: "customer",
+      ...(current.phoneNumber === undefined
+        ? { phoneNumber: { $exists: false } }
+        : { phoneNumber: current.phoneNumber })
     },
     {
       $set: {
         firstName,
         lastName,
-        phoneNumber
+        phoneNumber,
+        ...verificationReset
       }
     },
     {

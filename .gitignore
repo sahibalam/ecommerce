@@ -67,3 +67,5 @@ storefront-test.log
 /backend/.lambda-env-update-*.json
 
 /botclap-deployment-tests.log
+/firebase-final-tests.log
+/firebase-regression-tests.log

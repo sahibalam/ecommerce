@@ -32,6 +32,11 @@ function isValidOrigin(origin, production) {
   }
 }
 const envSchema = z.object({
+  CUSTOMER_PHONE_VERIFICATION_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform(value => value === "true"),
+
   DEMO_MODE: z
     .enum(["true", "false"])
     .default("false")

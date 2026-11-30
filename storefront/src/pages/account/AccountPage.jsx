@@ -1,3 +1,6 @@
+import MobileVerification from
+  "../../components/account/MobileVerification";
+
 import { useState } from "react";
 
 import CommunicationPreferences from
@@ -149,6 +152,9 @@ export default function AccountPage() {
 
       <div className="customer-account-grid"
         style={{ marginTop: "20px" }}>
+        <MobileVerification
+          key={`${customer.id}:${customer.phoneNumber || ""}`}
+        />
         <CommunicationPreferences key={customer.id} />
       </div>
 

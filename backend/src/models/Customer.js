@@ -155,6 +155,20 @@ customerSchema.index(
   { unique: true }
 );
 
+customerSchema.index(
+  { verifiedPhoneNumber: 1 },
+  {
+    name: "uq_customer_verified_phone_v1",
+    unique: true,
+    partialFilterExpression: {
+      verifiedPhoneNumber: {
+        $type: "string",
+        $gt: ""
+      }
+    }
+  }
+);
+
 module.exports =
   mongoose.models.Customer ||
   mongoose.model("Customer", customerSchema);
