@@ -20,6 +20,25 @@ const schema = new mongoose.Schema({
     required: true
   },
 
+  communicationConsent: {
+    crmConsent: {
+      type: Boolean,
+      default: false
+    },
+    marketingConsent: {
+      type: Boolean,
+      default: false
+    },
+    recordedAt: {
+      type: Date,
+      default: null
+    },
+    policyVersion: {
+      type: String,
+      default: ""
+    }
+  },
+
   deliveryAddress: {
     type: mongoose.Schema.Types.Mixed,
     required: true

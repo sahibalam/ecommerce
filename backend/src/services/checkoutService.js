@@ -181,6 +181,15 @@ async function createCheckout(customerId, input) {
     tokenHash: hash(token),
     email: input.email,
     deliveryAddress: address,
+
+    communicationConsent: {
+      crmConsent: input.crmConsent === true,
+      marketingConsent:
+        input.crmConsent === true &&
+        input.marketingConsent === true,
+      recordedAt: new Date(),
+      policyVersion: "v1"
+    },
     savedAddressId: input.savedAddressId || null,
     items: cartItems(cart),
     cartRevision: cart.revision ?? null,

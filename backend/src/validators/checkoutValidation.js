@@ -19,6 +19,9 @@ const objectId = z.string()
   .transform(value => value.toLowerCase());
 
 const guestCheckoutSchema = z.object({
+  crmConsent: z.boolean().default(false),
+  marketingConsent: z.boolean().default(false),
+
   email,
   address: customerAddressSchema,
   items: cartInput.shape.items.refine(
@@ -27,6 +30,9 @@ const guestCheckoutSchema = z.object({
 }).strict();
 
 const customerCheckoutSchema = z.object({
+  crmConsent: z.boolean().default(false),
+  marketingConsent: z.boolean().default(false),
+
   email,
 
   address: customerAddressSchema.optional(),

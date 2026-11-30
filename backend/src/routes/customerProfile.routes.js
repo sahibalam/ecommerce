@@ -22,6 +22,13 @@ router.use(requireCustomerOrigin);
 router.use(requireDatabase);
 router.use(requireCustomerAuth);
 
+const consentController = require(
+  "../controllers/customerConsentController"
+);
+
+router.get("/consent", consentController.getConsent);
+router.patch("/consent", consentController.updateConsent);
+
 router.patch("/", updateProfile);
 
 module.exports = router;

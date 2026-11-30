@@ -23,10 +23,28 @@ const updateIntegrationSchema = z.object({
 
   storefrontChatEnabled: z.boolean(),
 
+  customerSyncEnabled: z.boolean().optional(),
+
   apiKey: apiKeySchema.optional(),
 
   removeCredential: z.boolean().optional()
 }).strict().superRefine((data, ctx) => {
+  if (
+    data.customerSyncEnabled === true &&
+    (
+      !data.enabled ||
+      data.removeCredential ||
+      data.apiKey
+    )
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["customerSyncEnabled"],
+      message:
+        "Enable and verify integration before enabling customer sync"
+    });
+  }
+
   if (data.apiKey && data.removeCredential) {
     ctx.addIssue({
       code: "custom",

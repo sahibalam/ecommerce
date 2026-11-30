@@ -19,7 +19,6 @@ import "../../styles/settings.css";
 import "../../styles/integrations.css";
 
 const upcoming = [
-  ["Customer CRM Sync", "Automatically synchronize eligible customers."],
   ["Order Confirmation", "Send order confirmation notifications."],
   ["Payment Confirmation", "Notify customers about successful payments."],
   ["Shipment Updates", "Share courier and tracking information."],
@@ -67,6 +66,8 @@ export default function IntegrationsPage() {
   const [saved, setSaved] = useState(null);
   const [enabled, setEnabled] = useState(false);
   const [chatEnabled, setChatEnabled] = useState(false);
+  const [customerSyncEnabled, setCustomerSyncEnabled] =
+    useState(false);
   const [apiKey, setApiKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [connection, setConnection] = useState(null);
@@ -82,6 +83,8 @@ export default function IntegrationsPage() {
   const dirty = Boolean(saved && (
     enabled !== saved.enabled ||
     chatEnabled !== saved.storefrontChatEnabled ||
+    customerSyncEnabled !==
+      Boolean(saved.automations?.customerSync) ||
     apiKey.length > 0
   ));
 
@@ -106,6 +109,9 @@ export default function IntegrationsPage() {
         setSaved(data);
         setEnabled(data.enabled);
         setChatEnabled(data.storefrontChatEnabled);
+        setCustomerSyncEnabled(
+          Boolean(data.automations?.customerSync)
+        );
         setApiKey("");
         setVisible(false);
         setConnection(null);
@@ -144,6 +150,7 @@ export default function IntegrationsPage() {
 
   function changeKey(value) {
     setApiKey(value.trim());
+    setCustomerSyncEnabled(false);
     setConnection(null);
     setError("");
     setNotice("");
@@ -233,7 +240,13 @@ export default function IntegrationsPage() {
       revision: saved.revision,
       enabled: removeCredential ? false : enabled,
       storefrontChatEnabled:
-        removeCredential ? false : chatEnabled
+        removeCredential ? false : chatEnabled,
+
+      customerSyncEnabled:
+        !removeCredential &&
+        enabled &&
+        !apiKey &&
+        customerSyncEnabled
     };
 
     if (removeCredential) {
@@ -248,6 +261,9 @@ export default function IntegrationsPage() {
       setSaved(result);
       setEnabled(result.enabled);
       setChatEnabled(result.storefrontChatEnabled);
+      setCustomerSyncEnabled(
+        Boolean(result.automations?.customerSync)
+      );
       setApiKey("");
       setConnection(null);
 
@@ -436,6 +452,10 @@ export default function IntegrationsPage() {
                     checked={enabled}
                     onChange={event => {
                       setEnabled(event.target.checked);
+
+                      if (!event.target.checked) {
+                        setCustomerSyncEnabled(false);
+                      }
                       setNotice("");
                     }}
                   />
@@ -456,6 +476,39 @@ export default function IntegrationsPage() {
                     }}
                   />
                 </label>
+
+                <label className="integration-toggle">
+                  <span>
+                    <strong>Customer CRM Sync</strong>
+                    <small>
+                      Allow eligible, consenting customers
+                      to synchronize with BotClap.
+                    </small>
+                  </span>
+
+                  <input
+                    type="checkbox"
+                    checked={customerSyncEnabled}
+                    disabled={
+                      !enabled ||
+                      Boolean(apiKey) ||
+                      !saved.credentialConfigured ||
+                      saved.connectionStatus !== "connected"
+                    }
+                    onChange={event => {
+                      setCustomerSyncEnabled(
+                        event.target.checked
+                      );
+                      setNotice("");
+                    }}
+                  />
+                </label>
+
+                <p className="settings-help">
+                  Requires contacts:write permission and
+                  server-side CRM activation. This setting
+                  does not send WhatsApp messages.
+                </p>
 
                 <div className="integration-actions">
                   <button

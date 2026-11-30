@@ -20,6 +20,10 @@ const registrationSchema = z.object({
       Buffer.byteLength(value, "utf8") <= 72
     ),
 
+  crmConsent: z.boolean().default(false),
+
+  marketingConsent: z.boolean().default(false),
+
   confirmPassword: z.string().max(72)
 
 }).strict().refine(

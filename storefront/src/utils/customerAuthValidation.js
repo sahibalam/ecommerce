@@ -55,6 +55,10 @@ export function validateRegistration(input) {
     username,
     email,
     phoneNumber,
+    crmConsent: input.crmConsent === true,
+    marketingConsent:
+      input.crmConsent === true &&
+      input.marketingConsent === true,
     password: input.password,
     confirmPassword: input.confirmPassword
   };

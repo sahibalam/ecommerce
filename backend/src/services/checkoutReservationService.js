@@ -175,6 +175,18 @@ async function reserveCheckout(customerId, token) {
       snapshot: {
         email: checkout.email,
         deliveryAddress: checkout.deliveryAddress,
+
+        communicationConsent: {
+          crmConsent:
+            checkout.communicationConsent?.crmConsent === true,
+          marketingConsent:
+            checkout.communicationConsent?.crmConsent === true &&
+            checkout.communicationConsent?.marketingConsent === true,
+          recordedAt:
+            checkout.communicationConsent?.recordedAt || null,
+          policyVersion:
+            checkout.communicationConsent?.policyVersion || ""
+        },
         items: cart.items.map(({ image, ...item }) => item),
         cartRevision: revision,
         shippingRevision: settings.revision,

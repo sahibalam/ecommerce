@@ -46,6 +46,11 @@ provider:
     CUSTOMER_CORS_ORIGINS: ${env:CUSTOMER_CORS_ORIGINS}
     ADMIN_COOKIE_SAME_SITE: ${env:ADMIN_COOKIE_SAME_SITE}
     CUSTOMER_COOKIE_SAME_SITE: ${env:CUSTOMER_COOKIE_SAME_SITE}
+    BOTCLAP_CREDENTIAL_ENCRYPTION_KEY: ${env:BOTCLAP_CREDENTIAL_ENCRYPTION_KEY}
+    BOTCLAP_CUSTOMER_DISPATCH_ENABLED: 'false'
+    BOTCLAP_CUSTOMER_ENQUEUE_ENABLED: 'false'
+    BOTCLAP_EVENT_DISPATCH_ENABLED: 'false'
+    BOTCLAP_CONSENT_DELIVERY_ENABLED: 'false'
 
 package:
   artifact: .serverless-artifacts/backend.zip
@@ -61,3 +66,16 @@ functions:
       - httpApi:
           path: /{proxy+}
           method: '*'
+
+  botclapCustomerSync:
+    name: beauty-ecommerce-production-botclap-customer-sync
+    handler: src/jobs/botclapCustomerSyncHandler.handler
+    timeout: 28
+    reservedConcurrency: 1
+    environment:
+      BOTCLAP_CUSTOMER_DISPATCH_ENABLED: 'false'
+      BOTCLAP_CUSTOMER_ENQUEUE_ENABLED: 'false'
+    events:
+      - schedule:
+          rate: rate(1 minute)
+          enabled: false

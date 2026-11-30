@@ -1,4 +1,7 @@
 import { useState } from "react";
+
+import CommunicationPreferences from
+  "../../components/account/CommunicationPreferences";
 import { Link } from "react-router-dom";
 
 import {
@@ -142,6 +145,11 @@ export default function AccountPage() {
             Manage addresses
           </Link>
         </article>
+      </div>
+
+      <div className="customer-account-grid"
+        style={{ marginTop: "20px" }}>
+        <CommunicationPreferences key={customer.id} />
       </div>
 
       <div className="customer-account-actions">

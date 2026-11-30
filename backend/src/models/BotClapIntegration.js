@@ -77,6 +77,11 @@ const schema = new mongoose.Schema({
     default: false
   },
 
+  contactsWriteAllowed: {
+    type: Boolean,
+    default: false
+  },
+
   customerSyncEnabled: {
     type: Boolean,
     default: false

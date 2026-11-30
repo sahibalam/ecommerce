@@ -15,6 +15,9 @@ function presentAdminSettings(record = {}) {
 
     credentialConfigured: Boolean(record.keyPrefix),
 
+    contactsWriteAllowed:
+      record.contactsWriteAllowed === true,
+
     keyPrefix: record.keyPrefix || "",
 
     businessName: record.businessName || "",
@@ -34,7 +37,9 @@ function presentAdminSettings(record = {}) {
     revision: record.revision || 0,
 
     automations: {
-      customerSync: false,
+      customerSync:
+        record.enabled === true &&
+        record.customerSyncEnabled === true,
       orderConfirmation: false,
       paymentConfirmation: false,
       shipmentUpdates: false,

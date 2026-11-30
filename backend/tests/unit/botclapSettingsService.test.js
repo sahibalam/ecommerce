@@ -283,6 +283,37 @@ test("invalid fields rejected without database writes", async () => {
     () => f.service.updateSettings(adminId, {
       ...defaults,
       apiKey: key,
+      orderConfirmationEnabled: true
+    }),
+    { statusCode: 400 }
+  );
+
+  assert.equal(f.writes(), 0);
+});
+
+test("customer sync rejected during credential replacement without writes", async () => {
+  const f = fixture();
+
+  await assert.rejects(
+    () => f.service.updateSettings(adminId, {
+      ...defaults,
+      enabled: true,
+      apiKey: key,
+      customerSyncEnabled: true
+    }),
+    { statusCode: 400 }
+  );
+
+  assert.equal(f.writes(), 0);
+});
+
+test("customer sync rejected when integration disabled without writes", async () => {
+  const f = fixture();
+
+  await assert.rejects(
+    () => f.service.updateSettings(adminId, {
+      ...defaults,
+      enabled: false,
       customerSyncEnabled: true
     }),
     { statusCode: 400 }

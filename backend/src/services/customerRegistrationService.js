@@ -1,5 +1,7 @@
 const Customer = require("../models/Customer");
 
+const crmHooks = require("./botclapCustomerBusinessHooks");
+
 const {
   registrationSchema
 } = require("../validators/customerAuthValidation");
@@ -79,6 +81,14 @@ async function registerCustomer(body, clientIp) {
       email,
       phoneNumber,
       passwordHash,
+      communicationConsent: {
+        crmConsent: result.data.crmConsent === true,
+        marketingConsent:
+          result.data.crmConsent === true &&
+          result.data.marketingConsent === true,
+        recordedAt: new Date(),
+        policyVersion: "v1"
+      },
       role: "customer",
       isActive: true,
       emailVerified: false
@@ -95,6 +105,8 @@ async function registerCustomer(body, clientIp) {
 
     throw error;
   }
+
+  await crmHooks.afterRegistration(customer);
 
   return createCustomerSession(customer);
 }

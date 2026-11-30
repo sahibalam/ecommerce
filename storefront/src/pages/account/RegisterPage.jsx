@@ -16,6 +16,8 @@ const initial = {
   email: "",
   phoneNumber: "",
   password: "",
+  crmConsent: false,
+  marketingConsent: false,
   confirmPassword: ""
 };
 
@@ -125,6 +127,64 @@ export default function RegisterPage() {
             required
             {...field("confirmPassword")}
           />
+
+          <fieldset style={{
+            border: "1px solid #ddd",
+            padding: "12px",
+            margin: "16px 0"
+          }}>
+            <legend>Communication preferences</legend>
+
+            <label style={{ display: "flex", gap: "8px" }}>
+              <input
+                type="checkbox"
+                checked={form.crmConsent}
+                onChange={event => {
+                  const checked = event.target.checked;
+
+                  setForm(previous => ({
+                    ...previous,
+                    crmConsent: checked,
+                    marketingConsent: checked
+                      ? previous.marketingConsent
+                      : false
+                  }));
+                }}
+              />
+              <span>
+                I agree to share my contact details with
+                BotClap for customer support and communication.
+              </span>
+            </label>
+
+            <label style={{
+              display: "flex",
+              gap: "8px",
+              marginTop: "12px"
+            }}>
+              <input
+                type="checkbox"
+                checked={form.marketingConsent}
+                disabled={!form.crmConsent}
+                onChange={event => {
+                  const checked = event.target.checked;
+
+                  setForm(previous => ({
+                    ...previous,
+                    marketingConsent: checked
+                  }));
+                }}
+              />
+              <span>
+                I agree to receive promotional offers
+                and product updates on WhatsApp.
+              </span>
+            </label>
+
+            <small>
+              Both preferences are optional.
+            </small>
+          </fieldset>
 
           <button
             className="button customer-submit"

@@ -1,4 +1,6 @@
 const Order = require("../models/Order");
+
+const crmHooks = require("./botclapCustomerBusinessHooks");
 const CatalogError = require("../utils/catalogError");
 const validation = require("../validators/orderValidation");
 
@@ -227,6 +229,10 @@ async function updateStatus(adminId, id, input) {
     }
 
     throw error;
+  }
+
+  if (order.status === "cancelled") {
+    await crmHooks.afterCancellation(order);
   }
 
   return presentDetails(order.toObject());

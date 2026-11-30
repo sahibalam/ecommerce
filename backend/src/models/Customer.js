@@ -40,6 +40,61 @@ const customerSchema = new mongoose.Schema({
     maxlength: 16
   },
 
+  verifiedPhoneNumber: {
+    type: String,
+    default: "",
+    maxlength: 16,
+    select: false
+  },
+
+  phoneVerifiedAt: {
+    type: Date,
+    default: null,
+    select: false
+  },
+
+  consentSyncIntegrationRevision: {
+    type: String,
+    default: "",
+    select: false
+  },
+
+  consentSyncPending: {
+    type: Boolean,
+    default: false,
+    select: false
+  },
+
+  consentSyncRevision: {
+    type: String,
+    default: "",
+    select: false
+  },
+
+  communicationConsent: {
+    crmConsent: {
+      type: Boolean,
+      default: false
+    },
+    marketingConsent: {
+      type: Boolean,
+      default: false
+    },
+    recordedAt: {
+      type: Date,
+      default: null
+    },
+    policyVersion: {
+      type: String,
+      default: ""
+    },
+
+    updatedAt: {
+      type: Date,
+      default: null
+    }
+  },
+
   passwordHash: {
     type: String,
     required: true,

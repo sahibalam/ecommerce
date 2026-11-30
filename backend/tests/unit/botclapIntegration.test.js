@@ -218,7 +218,7 @@ test("arbitrary API URL rejected", () => {
   );
 });
 
-test("future automation cannot be enabled prematurely", () => {
+test("customer sync requires enabled integration", () => {
   assert.equal(
     validation.updateIntegrationSchema.safeParse({
       revision: 0,
@@ -228,6 +228,66 @@ test("future automation cannot be enabled prematurely", () => {
     }).success,
     false
   );
+});
+
+test("customer sync preference accepted when integration enabled", () => {
+  assert.equal(
+    validation.updateIntegrationSchema.safeParse({
+      revision: 1,
+      enabled: true,
+      storefrontChatEnabled: false,
+      customerSyncEnabled: true
+    }).success,
+    true
+  );
+});
+
+test("customer sync rejected during credential replacement", () => {
+  assert.equal(
+    validation.updateIntegrationSchema.safeParse({
+      revision: 1,
+      enabled: true,
+      storefrontChatEnabled: false,
+      apiKey: key,
+      customerSyncEnabled: true
+    }).success,
+    false
+  );
+});
+
+test("customer sync requires strict boolean", () => {
+  assert.equal(
+    validation.updateIntegrationSchema.safeParse({
+      revision: 1,
+      enabled: true,
+      storefrontChatEnabled: false,
+      customerSyncEnabled: "true"
+    }).success,
+    false
+  );
+});
+
+test("future automations remain locked", () => {
+  for (const field of [
+    "orderConfirmationEnabled",
+    "paymentConfirmationEnabled",
+    "shipmentUpdatesEnabled",
+    "deliveryConfirmationEnabled",
+    "abandonedCartEnabled",
+    "reviewRequestEnabled",
+    "repeatPurchaseEnabled"
+  ]) {
+    assert.equal(
+      validation.updateIntegrationSchema.safeParse({
+        revision: 1,
+        enabled: true,
+        storefrontChatEnabled: false,
+        [field]: true
+      }).success,
+      false,
+      field + " must remain locked"
+    );
+  }
 });
 
 test("credential removal while enabled rejected", () => {

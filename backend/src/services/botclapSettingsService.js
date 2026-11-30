@@ -114,6 +114,7 @@ function createService({
       revision,
       enabled,
       storefrontChatEnabled,
+      customerSyncEnabled,
       apiKey,
       removeCredential
     } = parsed.data;
@@ -128,19 +129,30 @@ function createService({
     const values = {
       enabled,
       storefrontChatEnabled,
+      customerSyncEnabled: Boolean(
+        enabled &&
+        !removeCredential &&
+        !apiKey &&
+        (
+          customerSyncEnabled ??
+          current?.customerSyncEnabled
+        )
+      ),
       updatedBy: adminId
     };
 
     if (removeCredential) {
       Object.assign(values, {
         credential: null,
+        contactsWriteAllowed: false,
         keyPrefix: "",
         businessName: "",
         whatsappNumber: "",
         connectionStatus: "not_connected",
         lastTestedAt: null,
         enabled: false,
-        storefrontChatEnabled: false
+        storefrontChatEnabled: false,
+        customerSyncEnabled: false
       });
 
     } else if (apiKey || enabled) {
@@ -167,8 +179,21 @@ function createService({
           "BotClap connection could not be verified");
       }
 
+      if (
+        values.customerSyncEnabled === true &&
+        result.contactsWriteAllowed !== true
+      ) {
+        fail(
+          403,
+          "BOTCLAP_CONTACT_PERMISSION_REQUIRED",
+          "BotClap API key requires contacts:write permission"
+        );
+      }
+
       Object.assign(values, {
         businessName: result.businessName,
+        contactsWriteAllowed:
+          result.contactsWriteAllowed === true,
         whatsappNumber: result.whatsappNumber,
         connectionStatus: "connected",
         lastTestedAt: new Date()

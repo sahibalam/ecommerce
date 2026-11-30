@@ -142,7 +142,10 @@ async function testBotClapConnection(
     return {
       connected: true,
       businessName: data.business.name.trim().slice(0, 200),
-      whatsappNumber: number
+      whatsappNumber: number,
+      ...(data.permissions.includes("contacts:write")
+        ? { contactsWriteAllowed: true }
+        : {})
     };
 
   } catch {

@@ -2,6 +2,8 @@ const Payment = require("../models/PaymentAttempt");
 const Hold = require("../models/CheckoutReservation");
 const Reservation = require("../models/InventoryReservation");
 const Order = require("../models/Order");
+
+const crmHooks = require("./botclapCustomerBusinessHooks");
 const Cart = require("../models/CustomerCart");
 const CatalogError = require("../utils/catalogError");
 
@@ -140,7 +142,15 @@ async function confirmCapturedPayment(
             "Order requires reconciliation");
         }
 
-        return { order: present(existing) };
+        return {
+          order: present(existing),
+          crmOrder: {
+            customerId: existing.customerId,
+            paymentStatus: existing.paymentStatus,
+            status: existing.status,
+            communicationConsent: existing.communicationConsent
+          }
+        };
       }
 
       if (![
@@ -236,6 +246,18 @@ async function confirmCapturedPayment(
         customerId: current.customerId,
         email: snapshot.email,
         deliveryAddress: snapshot.deliveryAddress,
+
+        communicationConsent: {
+          crmConsent:
+            snapshot.communicationConsent?.crmConsent === true,
+          marketingConsent:
+            snapshot.communicationConsent?.crmConsent === true &&
+            snapshot.communicationConsent?.marketingConsent === true,
+          recordedAt:
+            snapshot.communicationConsent?.recordedAt || null,
+          policyVersion:
+            snapshot.communicationConsent?.policyVersion || ""
+        },
         items: snapshot.items,
         subtotal: snapshot.subtotal,
         shippingCharge: snapshot.shippingCharge,
@@ -278,7 +300,15 @@ async function confirmCapturedPayment(
 
       await current.save({ session });
 
-      return { order: present(order) };
+      return {
+        order: present(order),
+        crmOrder: {
+          customerId: order.customerId,
+          paymentStatus: order.paymentStatus,
+          status: order.status,
+          communicationConsent: order.communicationConsent
+        }
+      };
     }
   );
 
@@ -286,6 +316,9 @@ async function confirmCapturedPayment(
     fail(409, "PAYMENT_RECONCILIATION_REQUIRED",
       "Payment received. Order requires reconciliation.");
   }
+
+  // Execute only after successful transaction commit.
+  await crmHooks.afterPayment(result.crmOrder);
 
   return result.order;
 }
