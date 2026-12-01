@@ -51,7 +51,7 @@ provider:
     BOTCLAP_CUSTOMER_ENQUEUE_ENABLED: 'false'
     BOTCLAP_EVENT_DISPATCH_ENABLED: 'false'
     BOTCLAP_CONSENT_DELIVERY_ENABLED: 'false'
-    CUSTOMER_PHONE_VERIFICATION_ENABLED: 'false'
+    CUSTOMER_PHONE_VERIFICATION_ENABLED: 'true'
 
 package:
   artifact: .serverless-artifacts/backend.zip
