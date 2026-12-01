@@ -269,10 +269,6 @@ test("customer sync requires strict boolean", () => {
 
 test("future automations remain locked", () => {
   for (const field of [
-    "orderConfirmationEnabled",
-    "paymentConfirmationEnabled",
-    "shipmentUpdatesEnabled",
-    "deliveryConfirmationEnabled",
     "abandonedCartEnabled",
     "reviewRequestEnabled",
     "repeatPurchaseEnabled"
@@ -431,4 +427,75 @@ test("oversized upstream response rejected", async () => {
 
 test("database remains disconnected", () => {
   assert.equal(mongoose.connection.readyState, 0);
+});
+
+
+test("order notification preferences require safe configuration", () => {
+  const fields = [
+    "orderConfirmationEnabled",
+    "paymentConfirmationEnabled",
+    "shipmentUpdatesEnabled",
+    "deliveryConfirmationEnabled"
+  ];
+
+  for (const field of fields) {
+    const input = {
+      revision: 1,
+      enabled: true,
+      storefrontChatEnabled: true,
+      [field]: true
+    };
+
+    assert.equal(
+      validation.updateIntegrationSchema.safeParse(input).success,
+      true
+    );
+
+    for (const change of [
+      { enabled: false },
+      { apiKey: key },
+      { removeCredential: true },
+      { [field]: "true" }
+    ]) {
+      assert.equal(
+        validation.updateIntegrationSchema.safeParse({
+          ...input, ...change
+        }).success,
+        false
+      );
+    }
+  }
+});
+
+test("notification presenter reflects saved preferences", () => {
+  const record = {
+    enabled: true,
+    connectionStatus: "connected",
+    keyPrefix: "bc_live_example",
+    orderConfirmationEnabled: true,
+    paymentConfirmationEnabled: true,
+    shipmentUpdatesEnabled: true,
+    deliveryConfirmationEnabled: true
+  };
+
+  const keys = [
+    "orderConfirmation",
+    "paymentConfirmation",
+    "shipmentUpdates",
+    "deliveryConfirmation"
+  ];
+
+  for (const key of keys) {
+    assert.equal(
+      presenter.presentAdminSettings(record).automations[key],
+      true
+    );
+
+    assert.equal(
+      presenter.presentAdminSettings({
+        ...record, enabled: false
+      }).automations[key],
+      false
+    );
+  }
 });

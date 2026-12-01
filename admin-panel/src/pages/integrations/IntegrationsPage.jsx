@@ -18,11 +18,25 @@ import {
 import "../../styles/settings.css";
 import "../../styles/integrations.css";
 
+const notificationFeatures = [
+  ["orderConfirmation", "Order Confirmation",
+    "Send order confirmation notifications."],
+  ["paymentConfirmation", "Payment Confirmation",
+    "Notify customers about successful payments."],
+  ["shipmentUpdates", "Shipment Updates",
+    "Share courier and tracking information."],
+  ["deliveryConfirmation", "Delivery Confirmation",
+    "Notify customers when orders are delivered."]
+];
+
+const notificationDefaults = data =>
+  Object.fromEntries(
+    notificationFeatures.map(([key]) => [
+      key, Boolean(data?.automations?.[key])
+    ])
+  );
+
 const upcoming = [
-  ["Order Confirmation", "Send order confirmation notifications."],
-  ["Payment Confirmation", "Notify customers about successful payments."],
-  ["Shipment Updates", "Share courier and tracking information."],
-  ["Delivery Confirmation", "Notify customers when orders are delivered."],
   ["Abandoned Cart Recovery", "Recover eligible abandoned shopping carts."],
   ["Review & Feedback", "Request feedback after delivery."],
   ["Repeat Purchase Reminder", "Send product replenishment reminders."]
@@ -68,6 +82,9 @@ export default function IntegrationsPage() {
   const [chatEnabled, setChatEnabled] = useState(false);
   const [customerSyncEnabled, setCustomerSyncEnabled] =
     useState(false);
+  const [notifications, setNotifications] =
+    useState(() => notificationDefaults());
+
   const [apiKey, setApiKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [connection, setConnection] = useState(null);
@@ -85,6 +102,10 @@ export default function IntegrationsPage() {
     chatEnabled !== saved.storefrontChatEnabled ||
     customerSyncEnabled !==
       Boolean(saved.automations?.customerSync) ||
+    notificationFeatures.some(([key]) =>
+      Boolean(notifications[key]) !==
+      Boolean(saved.automations?.[key])
+    ) ||
     apiKey.length > 0
   ));
 
@@ -107,6 +128,7 @@ export default function IntegrationsPage() {
         if (controller.signal.aborted) return;
 
         setSaved(data);
+        setNotifications(notificationDefaults(data));
         setEnabled(data.enabled);
         setChatEnabled(data.storefrontChatEnabled);
         setCustomerSyncEnabled(
@@ -150,6 +172,7 @@ export default function IntegrationsPage() {
 
   function changeKey(value) {
     setApiKey(value.trim());
+    setNotifications(notificationDefaults());
     setCustomerSyncEnabled(false);
     setConnection(null);
     setError("");
@@ -249,6 +272,15 @@ export default function IntegrationsPage() {
         customerSyncEnabled
     };
 
+    for (const [key] of notificationFeatures) {
+      payload[key + "Enabled"] = Boolean(
+        !removeCredential &&
+        enabled &&
+        !apiKey &&
+        notifications[key]
+      );
+    }
+
     if (removeCredential) {
       payload.removeCredential = true;
     } else if (apiKey) {
@@ -259,6 +291,7 @@ export default function IntegrationsPage() {
       const result = await saveBotclapSettings(payload);
 
       setSaved(result);
+      setNotifications(notificationDefaults(result));
       setEnabled(result.enabled);
       setChatEnabled(result.storefrontChatEnabled);
       setCustomerSyncEnabled(
@@ -454,6 +487,7 @@ export default function IntegrationsPage() {
                       setEnabled(event.target.checked);
 
                       if (!event.target.checked) {
+                        setNotifications(notificationDefaults());
                         setCustomerSyncEnabled(false);
                       }
                       setNotice("");
@@ -548,7 +582,50 @@ export default function IntegrationsPage() {
             </div>
 
             <p className="settings-help">
-              These features will become available in future updates.
+              Configure your approved templates in BotClap.
+              Save Settings to apply notification preferences.
+              Actual delivery requires server-side activation.
+            </p>
+
+            {notificationFeatures.map(([key, name, description]) => (
+              <label className="integration-toggle" key={key}>
+                <span>
+                  <strong>{name}</strong>
+                  <small>{description}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(notifications[key])}
+                  disabled={
+                    disabled ||
+                    !enabled ||
+                    Boolean(apiKey) ||
+                    !saved.credentialConfigured ||
+                    saved.connectionStatus !== "connected"
+                  }
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setNotifications(previous => ({
+                      ...previous,
+                      [key]: checked
+                    }));
+                    setNotice("");
+                  }}
+                />
+              </label>
+            ))}
+
+            <button
+              type="button"
+              className="settings-primary-button"
+              disabled={disabled || !dirty}
+              onClick={() => save()}
+            >
+              {busy === "saving" ? "Saving..." : "Save Settings"}
+            </button>
+
+            <p className="settings-help">
+              Upcoming automations
             </p>
 
             {upcoming.map(([name, description]) => (

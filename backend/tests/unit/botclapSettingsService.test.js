@@ -325,3 +325,85 @@ test("customer sync rejected when integration disabled without writes", async ()
 test("database remains disconnected", () => {
   assert.equal(mongoose.connection.readyState, 0);
 });
+
+
+test("notification preferences persist and clear safely", async () => {
+  const f = fixture();
+  await createConnected(f);
+
+  const fields = [
+    "orderConfirmation",
+    "paymentConfirmation",
+    "shipmentUpdates",
+    "deliveryConfirmation"
+  ];
+
+  const preferences = Object.fromEntries(
+    fields.map(field => [field + "Enabled", true])
+  );
+
+  const result = await f.service.updateSettings(adminId, {
+    revision: 1,
+    enabled: true,
+    storefrontChatEnabled: true,
+    ...preferences
+  });
+
+  for (const field of fields) {
+    assert.equal(result.automations[field], true);
+    assert.equal(f.record()[field + "Enabled"], true);
+  }
+
+  const preserved = await f.service.updateSettings(adminId, {
+    revision: 2,
+    enabled: true,
+    storefrontChatEnabled: false
+  });
+
+  for (const field of fields) {
+    assert.equal(preserved.automations[field], true);
+  }
+
+  await f.service.updateSettings(adminId, {
+    revision: 3,
+    enabled: true,
+    storefrontChatEnabled: false,
+    shipmentUpdatesEnabled: false
+  });
+
+  assert.equal(f.record().shipmentUpdatesEnabled, false);
+  assert.equal(f.record().orderConfirmationEnabled, true);
+
+  await f.service.updateSettings(adminId, {
+    revision: 4,
+    enabled: true,
+    storefrontChatEnabled: false,
+    apiKey: key
+  });
+
+  for (const field of fields) {
+    assert.equal(f.record()[field + "Enabled"], false);
+  }
+});
+
+test("master disable clears notification preferences", async () => {
+  const f = fixture();
+  await createConnected(f);
+
+  await f.service.updateSettings(adminId, {
+    revision: 1,
+    enabled: true,
+    storefrontChatEnabled: true,
+    orderConfirmationEnabled: true
+  });
+
+  f.denyConnection();
+
+  await f.service.updateSettings(adminId, {
+    revision: 2,
+    enabled: false,
+    storefrontChatEnabled: false
+  });
+
+  assert.equal(f.record().orderConfirmationEnabled, false);
+});

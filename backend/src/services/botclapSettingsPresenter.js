@@ -40,10 +40,26 @@ function presentAdminSettings(record = {}) {
       customerSync:
         record.enabled === true &&
         record.customerSyncEnabled === true,
-      orderConfirmation: false,
-      paymentConfirmation: false,
-      shipmentUpdates: false,
-      deliveryConfirmation: false,
+      orderConfirmation:
+        record.enabled === true &&
+        record.connectionStatus === "connected" &&
+        Boolean(record.keyPrefix) &&
+        record.orderConfirmationEnabled === true,
+      paymentConfirmation:
+        record.enabled === true &&
+        record.connectionStatus === "connected" &&
+        Boolean(record.keyPrefix) &&
+        record.paymentConfirmationEnabled === true,
+      shipmentUpdates:
+        record.enabled === true &&
+        record.connectionStatus === "connected" &&
+        Boolean(record.keyPrefix) &&
+        record.shipmentUpdatesEnabled === true,
+      deliveryConfirmation:
+        record.enabled === true &&
+        record.connectionStatus === "connected" &&
+        Boolean(record.keyPrefix) &&
+        record.deliveryConfirmationEnabled === true,
       abandonedCart: false,
       reviewRequest: false,
       repeatPurchase: false

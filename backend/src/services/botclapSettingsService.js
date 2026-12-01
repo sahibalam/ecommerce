@@ -141,6 +141,20 @@ function createService({
       updatedBy: adminId
     };
 
+    for (const field of [
+      "orderConfirmationEnabled",
+      "paymentConfirmationEnabled",
+      "shipmentUpdatesEnabled",
+      "deliveryConfirmationEnabled",
+    ]) {
+      values[field] = Boolean(
+        enabled &&
+        !removeCredential &&
+        !apiKey &&
+        (parsed.data[field] ?? current?.[field])
+      );
+    }
+
     if (removeCredential) {
       Object.assign(values, {
         credential: null,

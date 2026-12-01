@@ -25,6 +25,11 @@ const updateIntegrationSchema = z.object({
 
   customerSyncEnabled: z.boolean().optional(),
 
+  orderConfirmationEnabled: z.boolean().optional(),
+  paymentConfirmationEnabled: z.boolean().optional(),
+  shipmentUpdatesEnabled: z.boolean().optional(),
+  deliveryConfirmationEnabled: z.boolean().optional(),
+
   apiKey: apiKeySchema.optional(),
 
   removeCredential: z.boolean().optional()
@@ -43,6 +48,24 @@ const updateIntegrationSchema = z.object({
       message:
         "Enable and verify integration before enabling customer sync"
     });
+  }
+
+  for (const field of [
+    "orderConfirmationEnabled",
+    "paymentConfirmationEnabled",
+    "shipmentUpdatesEnabled",
+    "deliveryConfirmationEnabled",
+  ]) {
+    if (
+      data[field] === true &&
+      (!data.enabled || data.apiKey || data.removeCredential)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: [field],
+        message: "Save and verify integration before enabling notifications"
+      });
+    }
   }
 
   if (data.apiKey && data.removeCredential) {
