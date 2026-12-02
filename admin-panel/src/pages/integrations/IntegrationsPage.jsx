@@ -8,6 +8,7 @@ import {
 import {
   getBotclapSettings,
   saveBotclapSettings,
+  saveBotclapTrackingPermission,
   testBotclapConnection
 } from "../../services/botclapIntegrationService";
 
@@ -85,6 +86,15 @@ export default function IntegrationsPage() {
   const [notifications, setNotifications] =
     useState(() => notificationDefaults());
 
+  const [trackingEnabled, setTrackingEnabled] =
+    useState(false);
+
+  const trackingDirty = Boolean(
+    saved &&
+    trackingEnabled !==
+      Boolean(saved.orderTrackingAuthorization?.enabled)
+  );
+
   const [apiKey, setApiKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [connection, setConnection] = useState(null);
@@ -113,12 +123,12 @@ export default function IntegrationsPage() {
     return navigationRegistry.register(
       "botclap-integration",
       () => ({
-        dirty,
+        dirty: dirty || trackingDirty,
         busy: Boolean(busy),
         uncertain: reloadRequired
       })
     );
-  }, [dirty, busy, reloadRequired]);
+  }, [dirty, trackingDirty, busy, reloadRequired]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,6 +138,9 @@ export default function IntegrationsPage() {
         if (controller.signal.aborted) return;
 
         setSaved(data);
+        setTrackingEnabled(
+          Boolean(data.orderTrackingAuthorization?.enabled)
+        );
         setNotifications(notificationDefaults(data));
         setEnabled(data.enabled);
         setChatEnabled(data.storefrontChatEnabled);
@@ -157,7 +170,10 @@ export default function IntegrationsPage() {
   function reload() {
     if (locked.current) return;
 
-    if (dirty && !window.confirm("Discard unsaved changes?")) {
+    if (
+      (dirty || trackingDirty) &&
+      !window.confirm("Discard unsaved changes?")
+    ) {
       return;
     }
 
@@ -172,6 +188,10 @@ export default function IntegrationsPage() {
 
   function changeKey(value) {
     setApiKey(value.trim());
+
+    setTrackingEnabled(
+      Boolean(saved?.orderTrackingAuthorization?.enabled)
+    );
     setNotifications(notificationDefaults());
     setCustomerSyncEnabled(false);
     setConnection(null);
@@ -291,6 +311,11 @@ export default function IntegrationsPage() {
       const result = await saveBotclapSettings(payload);
 
       setSaved(result);
+
+      setTrackingEnabled(
+        Boolean(result.orderTrackingAuthorization?.enabled)
+      );
+
       setNotifications(notificationDefaults(result));
       setEnabled(result.enabled);
       setChatEnabled(result.storefrontChatEnabled);
@@ -311,6 +336,90 @@ export default function IntegrationsPage() {
 
       if (!status || status >= 500 || status === 409) {
         setReloadRequired(true);
+        setError(
+          errorMessage(err) +
+          " Reload settings before retrying."
+        );
+      } else {
+        setError(errorMessage(err));
+      }
+
+    } finally {
+      locked.current = false;
+      setBusy("");
+    }
+  }
+
+  async function saveTrackingPermission() {
+    if (
+      locked.current ||
+      reloadRequired ||
+      !saved ||
+      !trackingDirty ||
+      dirty
+    ) return;
+
+    if (
+      trackingEnabled &&
+      (
+        !saved.enabled ||
+        !saved.credentialConfigured ||
+        saved.connectionStatus !== "connected"
+      )
+    ) {
+      setError(
+        "Connect and verify BotClap before enabling tracking."
+      );
+      return;
+    }
+
+    if (
+      trackingEnabled &&
+      !window.confirm(
+        "Authorize BotClap to retrieve limited order information " +
+        "when verified customers request order tracking?"
+      )
+    ) return;
+
+    locked.current = true;
+    setBusy("saving-tracking");
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await saveBotclapTrackingPermission({
+        enabled: trackingEnabled,
+        settingsRevision: saved.revision,
+        revision:
+          saved.orderTrackingAuthorization?.revision ?? 0
+      });
+
+      setSaved(result);
+
+      setTrackingEnabled(
+        result.orderTrackingAuthorization.enabled
+      );
+
+      setNotifications(notificationDefaults(result));
+      setEnabled(result.enabled);
+      setChatEnabled(result.storefrontChatEnabled);
+
+      setCustomerSyncEnabled(
+        Boolean(result.automations?.customerSync)
+      );
+
+      setNotice(
+        result.orderTrackingAuthorization.enabled
+          ? "WhatsApp order tracking permission enabled."
+          : "WhatsApp order tracking permission disabled."
+      );
+
+    } catch (err) {
+      const status = err.response?.status;
+
+      if (!status || status >= 500 || status === 409) {
+        setReloadRequired(true);
+
         setError(
           errorMessage(err) +
           " Reload settings before retrying."
@@ -623,6 +732,66 @@ export default function IntegrationsPage() {
             >
               {busy === "saving" ? "Saving..." : "Save Settings"}
             </button>
+
+            <div className="integration-tracking-section">
+              <label className="integration-toggle">
+                <span>
+                  <strong>WhatsApp Order Tracking</strong>
+                  <small>
+                    Allow verified customers to retrieve
+                    their own order status through WhatsApp.
+                  </small>
+                </span>
+
+                <input
+                  type="checkbox"
+                  checked={trackingEnabled}
+                  disabled={
+                    disabled ||
+                    dirty ||
+                    (
+                      !saved.orderTrackingAuthorization?.enabled &&
+                      (
+                        !saved.enabled ||
+                        !saved.credentialConfigured ||
+                        saved.connectionStatus !== "connected"
+                      )
+                    )
+                  }
+                  onChange={event => {
+                    setTrackingEnabled(event.target.checked);
+                    setNotice("");
+                  }}
+                />
+              </label>
+
+              <p className="settings-help">
+                Enabling this permission authorizes BotClap
+                to retrieve limited order information when
+                verified customers request tracking.
+                Actual replies require server-side activation.
+              </p>
+
+              {dirty && (
+                <p className="settings-help">
+                  Save existing integration changes before
+                  changing the tracking permission.
+                </p>
+              )}
+
+              <button
+                type="button"
+                className="settings-primary-button"
+                disabled={
+                  disabled || dirty || !trackingDirty
+                }
+                onClick={saveTrackingPermission}
+              >
+                {busy === "saving-tracking"
+                  ? "Saving..."
+                  : "Save Tracking Permission"}
+              </button>
+            </div>
 
             <p className="settings-help">
               Upcoming automations

@@ -50,6 +50,18 @@ app.use(
 // Request body parsing
 app.use("/api/" + env.API_VERSION + "/webhooks", require("./routes/paymentWebhook.routes"));
 
+// Phase 13G: Tracking request body protection
+app.use(
+  `/api/${env.API_VERSION}/integrations/botclap/tracking`,
+  require("./middlewares/botclapTrackingRateLimit"),
+  require("./middlewares/botclapTrackingRequestGuard"),
+  express.json({
+    limit: "8kb",
+    strict: true,
+    inflate: false
+  })
+);
+
 app.use(express.json({ limit: "1mb" }));
 
 app.use(

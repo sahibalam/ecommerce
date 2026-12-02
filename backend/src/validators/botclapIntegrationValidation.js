@@ -89,7 +89,14 @@ const testConnectionSchema = z.object({
   apiKey: apiKeySchema.optional()
 }).strict();
 
+const updateTrackingAuthorizationSchema = z.object({
+  enabled: z.boolean(),
+  settingsRevision: revisionSchema,
+  revision: revisionSchema
+}).strict();
+
 module.exports = {
+  updateTrackingAuthorizationSchema,
   updateIntegrationSchema,
   testConnectionSchema
 };

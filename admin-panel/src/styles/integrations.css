@@ -209,3 +209,20 @@
     margin-left: 0;
   }
 }
+
+
+/* Independent WhatsApp order tracking permission */
+.integration-tracking-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.integration-tracking-section .settings-help {
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+
+.integration-tracking-section .settings-primary-button {
+  margin-top: 8px;
+}

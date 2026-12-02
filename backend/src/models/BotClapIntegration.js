@@ -25,6 +25,43 @@ const credentialSchema = new mongoose.Schema({
   strict: "throw"
 });
 
+const trackingAuthorizationSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false
+  },
+  revision: {
+    type: Number,
+    default: 0,
+    min: 0,
+    validate: Number.isSafeInteger
+  },
+  authorizedAt: {
+    type: Date,
+    default: null
+  },
+  authorizedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Admin",
+    default: null
+  },
+  revokedAt: {
+    type: Date,
+    default: null
+  },
+  integrationId: { type: String, default: "", match: /^(?:[a-f0-9]{24})?$/ },
+  clientId: { type: String, default: "", match: /^(?:[a-f0-9]{24})?$/ },
+  wabaId: { type: String, default: "", match: /^(?:[0-9]{5,30})?$/ },
+  credentialFingerprint: {
+    type: String,
+    default: "",
+    match: /^(?:[a-f0-9]{64})?$/
+  }
+}, {
+  _id: false,
+  strict: "throw"
+});
+
 const schema = new mongoose.Schema({
   _id: {
     type: String,
@@ -105,6 +142,11 @@ const schema = new mongoose.Schema({
   deliveryConfirmationEnabled: {
     type: Boolean,
     default: false
+  },
+
+  orderTrackingAuthorization: {
+    type: trackingAuthorizationSchema,
+    default: () => ({})
   },
 
   abandonedCartEnabled: {

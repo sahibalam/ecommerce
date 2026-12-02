@@ -100,6 +100,13 @@ router.patch("/", handle(
   )
 ));
 
+router.patch("/order-tracking", handle(
+  req => service.updateTrackingAuthorization(
+    req.admin.id,
+    req.body
+  )
+));
+
 router.post("/test-connection", handle(
   req => service.testConnection(req.body),
   "connection"

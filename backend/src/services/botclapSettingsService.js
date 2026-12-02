@@ -1,6 +1,12 @@
 "use strict";
 
+const crypto = require("node:crypto");
+
 const Model = require("../models/BotClapIntegration");
+
+const {
+  updateTrackingAuthorizationSchema
+} = require("../validators/botclapIntegrationValidation");
 
 const CatalogError = require("../utils/catalogError");
 
@@ -100,6 +106,139 @@ function createService({
 
     // Preview only: no database changes.
     return connect(apiKey);
+  }
+
+  async function updateTrackingAuthorization(adminId, input) {
+    const parsed =
+      updateTrackingAuthorizationSchema.safeParse(input);
+
+    if (!parsed.success) {
+      fail(400, "INVALID_TRACKING_SETTINGS",
+        "Invalid tracking permission request");
+    }
+
+    if (!/^[a-f0-9]{24}$/i.test(String(adminId || ""))) {
+      fail(403, "INTEGRATION_ACCESS_DENIED",
+        "Owner access required");
+    }
+
+    const current = await read(true);
+
+    if (!current) {
+      fail(400, "CREDENTIAL_REQUIRED",
+        "Connect BotClap before configuring tracking");
+    }
+
+    const previous =
+      current.orderTrackingAuthorization || {};
+
+    const revision = previous.revision ?? 0;
+
+    if (
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      revision >= Number.MAX_SAFE_INTEGER ||
+      current.revision !== parsed.data.settingsRevision ||
+      revision !== parsed.data.revision
+    ) {
+      fail(409, "INTEGRATION_VERSION_CONFLICT",
+        "Settings changed. Reload and try again.");
+    }
+
+    const enabled = parsed.data.enabled;
+    const now = new Date();
+
+    let fingerprint = "";
+    let identity = { integrationId: "", clientId: "", wabaId: "" };
+
+    if (enabled) {
+      if (
+        current.enabled !== true ||
+        current.connectionStatus !== "connected" ||
+        !current.credential ||
+        !current.keyPrefix
+      ) {
+        fail(400, "TRACKING_CONNECTION_REQUIRED",
+          "Connect and verify BotClap before enabling tracking");
+      }
+
+      const apiKey = decryptCredential(current);
+
+      const result = await connect(apiKey);
+
+      if (!result.connected) {
+        fail(422, "BOTCLAP_CONNECTION_FAILED",
+          "BotClap connection could not be verified");
+      }
+
+      if (result.trackingAllowed !== true ||
+          !/^[a-f0-9]{24}$/.test(result.identity?.integrationId || "") ||
+          !/^[a-f0-9]{24}$/.test(result.identity?.clientId || "") ||
+          !/^[0-9]{5,30}$/.test(result.identity?.wabaId || "")) {
+        fail(422, "TRACKING_IDENTITY_REQUIRED",
+          "BotClap tracking identity or messaging permission unavailable");
+      }
+      identity = { integrationId: result.identity.integrationId,
+        clientId: result.identity.clientId, wabaId: result.identity.wabaId };
+
+      fingerprint = crypto
+        .createHash("sha256")
+        .update(apiKey)
+        .digest("hex");
+    }
+
+    const filter = {
+      _id: "store",
+      revision: current.revision
+    };
+
+    if (revision === 0) {
+      filter.$or = [
+        { "orderTrackingAuthorization.revision": 0 },
+        {
+          "orderTrackingAuthorization.revision": {
+            $exists: false
+          }
+        }
+      ];
+    } else {
+      filter["orderTrackingAuthorization.revision"] =
+        revision;
+    }
+
+    const authorization = {
+      enabled,
+      revision: revision + 1,
+      authorizedAt: enabled
+        ? now
+        : previous.authorizedAt || null,
+      authorizedBy: enabled
+        ? adminId
+        : previous.authorizedBy || null,
+      revokedAt: enabled ? null : now,
+      ...identity,
+      credentialFingerprint: fingerprint
+    };
+
+    const updated = await SettingsModel.findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          orderTrackingAuthorization: authorization
+        }
+      },
+      {
+        returnDocument: "after",
+        runValidators: true
+      }
+    ).lean();
+
+    if (!updated) {
+      fail(409, "INTEGRATION_VERSION_CONFLICT",
+        "Settings changed. Reload and try again.");
+    }
+
+    return presentAdminSettings(updated);
   }
 
   async function updateSettings(adminId, input) {
@@ -219,6 +358,10 @@ function createService({
       }
     }
 
+    const revokeTracking = Boolean(
+      !enabled || apiKey || removeCredential
+    );
+
     // Disabling integration does not require BotClap
     // to be online.
 
@@ -250,8 +393,23 @@ function createService({
           revision
         },
         {
-          $set: values,
-          $inc: { revision: 1 }
+          $set: {
+            ...values,
+            ...(revokeTracking ? {
+              "orderTrackingAuthorization.enabled": false,
+              "orderTrackingAuthorization.revokedAt": new Date(),
+              "orderTrackingAuthorization.credentialFingerprint": "",
+              "orderTrackingAuthorization.integrationId": "",
+              "orderTrackingAuthorization.clientId": "",
+              "orderTrackingAuthorization.wabaId": ""
+            } : {})
+          },
+          $inc: {
+            revision: 1,
+            ...(revokeTracking ? {
+              "orderTrackingAuthorization.revision": 1
+            } : {})
+          }
         },
         {
           returnDocument: "after",
@@ -272,7 +430,8 @@ function createService({
     getSettings,
     getPublicSettings,
     testConnection,
-    updateSettings
+    updateSettings,
+    updateTrackingAuthorization
   };
 }
 

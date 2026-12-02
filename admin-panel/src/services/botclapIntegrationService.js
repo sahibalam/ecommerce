@@ -36,6 +36,27 @@ export async function saveBotclapSettings(payload) {
   return settings(await apiClient.patch(endpoint, payload));
 }
 
+export async function saveBotclapTrackingPermission(payload) {
+  const result = settings(
+    await apiClient.patch(
+      endpoint + "/order-tracking",
+      payload
+    )
+  );
+
+  const permission = result.orderTrackingAuthorization;
+
+  if (
+    typeof permission?.enabled !== "boolean" ||
+    !Number.isSafeInteger(permission.revision) ||
+    permission.revision < 0
+  ) {
+    throw new Error("Invalid tracking permission response");
+  }
+
+  return result;
+}
+
 export async function testBotclapConnection(payload) {
   const result = unwrap(
     await apiClient.post(endpoint + "/test-connection", payload),

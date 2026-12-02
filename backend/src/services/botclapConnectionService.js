@@ -139,8 +139,29 @@ async function testBotClapConnection(
       };
     }
 
+    const identity = data.identity;
+
+    const validIdentity = Boolean(
+      identity &&
+      typeof identity.integrationId === "string" &&
+      /^[a-f0-9]{24}$/.test(identity.integrationId) &&
+      typeof identity.clientId === "string" &&
+      /^[a-f0-9]{24}$/.test(identity.clientId) &&
+      typeof identity.wabaId === "string" &&
+      /^[0-9]{5,30}$/.test(identity.wabaId)
+    );
+
     return {
       connected: true,
+      ...(validIdentity ? {
+        identity: Object.freeze({
+          integrationId: identity.integrationId,
+          clientId: identity.clientId,
+          wabaId: identity.wabaId
+        })
+      } : {}),
+      ...(validIdentity && data.permissions.includes("messages:send")
+        ? { trackingAllowed: true } : {}),
       businessName: data.business.name.trim().slice(0, 200),
       whatsappNumber: number,
       ...(data.permissions.includes("contacts:write")

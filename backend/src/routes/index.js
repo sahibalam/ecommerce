@@ -94,4 +94,9 @@ router.use(
   require("./botclapNotification.routes")
 );
 
+router.use(
+  "/integrations/botclap/tracking",
+  require("./botclapTracking.routes")
+);
+
 module.exports = router;

@@ -36,6 +36,23 @@ function presentAdminSettings(record = {}) {
 
     revision: record.revision || 0,
 
+    orderTrackingAuthorization: {
+      enabled:
+        record.enabled === true &&
+        record.connectionStatus === "connected" &&
+        Boolean(record.keyPrefix) &&
+        record.orderTrackingAuthorization?.enabled === true,
+
+      revision:
+        record.orderTrackingAuthorization?.revision ?? 0,
+
+      authorizedAt:
+        record.orderTrackingAuthorization?.authorizedAt || null,
+
+      revokedAt:
+        record.orderTrackingAuthorization?.revokedAt || null
+    },
+
     automations: {
       customerSync:
         record.enabled === true &&
