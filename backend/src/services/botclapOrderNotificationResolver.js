@@ -39,6 +39,18 @@ function resolveNotification(event, order, customer, authorized=false) {
   if(authorized!==true || !TYPES.has(event?.eventType) || !order || String(order._id)!==String(event.entityId) || order.paymentStatus!=="paid" || order.status==="cancelled") return null;
   if(!customer || customer.isActive!==true || customer.role!=="customer" || String(customer._id)!==String(order.customerId)) return null;
   const phone=customer.phoneNumber;
+
+  // Controlled notification testing: fail closed.
+  if (process.env.BOTCLAP_NOTIFICATION_TEST_MODE !== "false") {
+    const allowedPhone =
+      process.env.BOTCLAP_NOTIFICATION_TEST_RECIPIENT || "";
+
+    if (
+      process.env.BOTCLAP_NOTIFICATION_TEST_MODE !== "true" ||
+      !/^91[6-9]\d{9}$/.test(allowedPhone) ||
+      phone !== "+" + allowedPhone
+    ) return null;
+  }
   const verifiedAt=new Date(customer.phoneVerifiedAt || 0).getTime();
   if(!/^\+91[6-9]\d{9}$/.test(phone || "") || customer.verifiedPhoneNumber!==phone || !verifiedAt || verifiedAt>Date.now() || !Number.isFinite(verifiedAt) || order.deliveryAddress?.phoneNumber!==phone) return null;
   if (!require("./botclapOrderUpdatePermission").copyOrderUpdatePermission(order.whatsappOrderUpdates).allowed) return null;

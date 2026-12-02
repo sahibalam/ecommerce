@@ -25,7 +25,15 @@ function getRazorpayConfig() {
   }
 
   if (process.env.NODE_ENV === "production") {
-    throw new Error("Razorpay production payments are not enabled");
+    const approvedDemoTest =
+      process.env.DEMO_MODE === "true" &&
+      process.env.RAZORPAY_ENABLED === "true" &&
+      process.env.RAZORPAY_DEMO_TEST_ENABLED === "true" &&
+      process.env.MONGODB_DB_NAME === "beauty_ecommerce_dev";
+
+    if (!approvedDemoTest) {
+      throw new Error("Razorpay production payments are not enabled");
+    }
   }
 
   return {

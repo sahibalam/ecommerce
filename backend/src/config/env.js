@@ -318,10 +318,21 @@ ADMIN_CORS_ORIGINS: z.string().default(""),
     }
 
     if (process.env.RAZORPAY_ENABLED !== "false") {
-      addIssue(
-        "RAZORPAY_ENABLED",
-        "Payments must be disabled in demo mode"
-      );
+      const approvedTestPayment =
+        process.env.RAZORPAY_ENABLED === "true" &&
+        process.env.RAZORPAY_DEMO_TEST_ENABLED === "true" &&
+        process.env.RAZORPAY_MODE === "test" &&
+        /^rzp_test_[a-zA-Z0-9]+$/.test(
+          process.env.RAZORPAY_TEST_KEY_ID || ""
+        ) &&
+        (process.env.RAZORPAY_TEST_KEY_SECRET || "").length >= 16;
+
+      if (!approvedTestPayment) {
+        addIssue(
+          "RAZORPAY_ENABLED",
+          "Only explicitly enabled Razorpay test payments are allowed in demo mode"
+        );
+      }
     }
   }
 

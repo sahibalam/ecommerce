@@ -3,6 +3,8 @@
 const express = require("express");
 const crypto = require("node:crypto");
 
+const { connectDatabase } = require("../config/database");
+
 const {
   bindNotificationSettings
 } = require("../services/botclapNotificationCredentialService");
@@ -117,7 +119,8 @@ function createHandler({
   CustomerModel = Customer,
   SettingsModel = Settings,
   OutboxModel = Outbox,
-  env = process.env
+  env = process.env,
+  ensureDatabase = connectDatabase
 } = {}) {
   return async function handler(req, res) {
     res.set("Cache-Control", "no-store");
@@ -151,6 +154,11 @@ function createHandler({
 
       if (!tenantAllowed(input, env)) {
         return deny(403, "TENANT_MISMATCH");
+      }
+
+      // Production requests must initialize the lazy database connection.
+      if (OutboxModel === Outbox) {
+        await ensureDatabase();
       }
 
       const event = await OutboxModel
@@ -250,7 +258,13 @@ function createHandler({
         notification
       });
 
-    } catch {
+    } catch (error) {
+      // Never log credentials, customer data or raw database errors.
+      console.error("BOTCLAP_NOTIFICATION_LOOKUP_FAILED", {
+        name: error?.name || "Error",
+        code: typeof error?.code === "number" ? error.code : null
+      });
+
       return deny(503, "LOOKUP_UNAVAILABLE");
     }
   };

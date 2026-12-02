@@ -145,6 +145,15 @@ async function confirmCapturedPayment(
 
         return {
           order: present(existing),
+          notificationOrder: {
+            _id: existing._id,
+            confirmedAt: existing.confirmedAt,
+            paymentStatus: existing.paymentStatus,
+            status: existing.status,
+            deliveryAddress: {
+              phoneNumber: existing.deliveryAddress?.phoneNumber
+            }
+          },
           crmOrder: {
             _id: existing._id,
             confirmedAt: existing.confirmedAt,
@@ -306,6 +315,15 @@ async function confirmCapturedPayment(
 
       return {
         order: present(order),
+        notificationOrder: {
+          _id: order._id,
+          confirmedAt: order.confirmedAt,
+          paymentStatus: order.paymentStatus,
+          status: order.status,
+          deliveryAddress: {
+            phoneNumber: order.deliveryAddress?.phoneNumber
+          }
+        },
         crmOrder: {
           _id: order._id,
           confirmedAt: order.confirmedAt,
@@ -325,7 +343,7 @@ async function confirmCapturedPayment(
 
   // Execute only after successful transaction commit.
   await crmHooks.afterPayment(result.crmOrder);
-  await require("./botclapOrderEventHooks").record(result.crmOrder, ["order.confirmed", "payment.confirmed"]);
+  await require("./botclapOrderEventHooks").record(result.notificationOrder, ["order.confirmed", "payment.confirmed"]);
 
   return result.order;
 }

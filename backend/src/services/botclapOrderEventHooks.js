@@ -4,6 +4,17 @@ const outbox = require("./botclapEventOutboxService");
 function createOrderEventHooks({loadSettings = () => Settings.findById("store").select("enabled connectionStatus revision orderConfirmationEnabled paymentConfirmationEnabled shipmentUpdatesEnabled deliveryConfirmationEnabled").maxTimeMS(3000).lean(), enqueue = outbox.enqueue, enabled = () => process.env.BOTCLAP_ORDER_EVENT_ENQUEUE_ENABLED === "true"} = {}) {
   async function record(order, types) {
     if (!enabled() || !order || order.paymentStatus !== "paid" || order.status === "cancelled") return [];
+    if (process.env.BOTCLAP_NOTIFICATION_TEST_MODE !== "false") {
+      const allowedPhone =
+        process.env.BOTCLAP_NOTIFICATION_TEST_RECIPIENT || "";
+
+      if (
+        process.env.BOTCLAP_NOTIFICATION_TEST_MODE !== "true" ||
+        !/^91[6-9]\d{9}$/.test(allowedPhone) ||
+        order.deliveryAddress?.phoneNumber !== "+" + allowedPhone
+      ) return [];
+    }
+
     const id = String(order._id || "");
     if (!/^[a-f0-9]{24}$/.test(id)) return [];
     const results = [];
