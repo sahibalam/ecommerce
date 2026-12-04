@@ -3,6 +3,10 @@
 const express = require("express");
 const crypto = require("node:crypto");
 
+const {
+  matchesLookupIdentity
+} = require("../services/botclapEventTransportIdentity");
+
 const { connectDatabase } = require("../config/database");
 
 const {
@@ -81,7 +85,7 @@ function tenantAllowed(input, env) {
 function eventAllowed(event, settings, input, env) {
   if (
     !event ||
-    String(event._id) !== input.eventId ||
+    !matchesLookupIdentity(event, input, env) ||
     !TYPES.has(event.eventType) ||
     event.occurrence !== "initial" ||
     event.status !== "accepted" ||
@@ -100,18 +104,7 @@ function eventAllowed(event, settings, input, env) {
     Date.now() - occurred > 86400000
   ) return false;
 
-  const expectedId = crypto
-    .createHash("sha256")
-    .update(JSON.stringify([
-      "beauty-ecommerce",
-      "v1",
-      event.eventType,
-      event.entityId,
-      event.occurrence
-    ]))
-    .digest("hex");
-
-  return expectedId === input.eventId;
+  return true;
 }
 
 function createHandler({
@@ -161,10 +154,25 @@ function createHandler({
         await ensureDatabase();
       }
 
-      const event = await OutboxModel
+      let event = await OutboxModel
         .findById(input.eventId)
         .maxTimeMS(3000)
         .lean();
+
+      if (
+        !event &&
+        env.BOTCLAP_EVENT_V2_LOOKUP_ENABLED === "true"
+      ) {
+        const {
+          createIndexedEventLookup
+        } = require("../services/botclapIndexedEventLookup");
+
+        event = await createIndexedEventLookup({
+          AliasModel: require("../models/BotClapEventTransportAlias"),
+          OutboxModel,
+          env
+        }).resolve(input);
+      }
 
       const settings = await bindNotificationSettings(
         await SettingsModel

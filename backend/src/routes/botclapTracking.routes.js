@@ -399,6 +399,9 @@ function createHandler(action, {
   };
 }
 
+const { createUniversalHandler } = require("../services/botclapTrackingUniversal");
+router.post("/universal", require("../middlewares/botclapTrackingRequestGuard"), express.json({limit:"8kb",strict:true,inflate:false}), createUniversalHandler({createHandler}));
+
 for (const action of ["latest", "orders", "details"]) {
   router.post(
     "/" + action,

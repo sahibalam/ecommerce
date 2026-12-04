@@ -3,6 +3,10 @@
 const Settings = require("../models/BotClapIntegration");
 
 const {
+  buildTransportPayload
+} = require("./botclapEventTransportIdentity");
+
+const {
   decryptApiKey
 } = require("./botclapCredentialService");
 
@@ -59,6 +63,18 @@ function createDispatcher({
   loadSettings = readSettings,
   decrypt = decryptApiKey,
   fetchImpl = globalThis.fetch,
+  env = process.env,
+  registerTransportAlias = async (scope, event) => {
+    const {
+      createIndexedEventLookup
+    } = require("./botclapIndexedEventLookup");
+
+    return createIndexedEventLookup({
+      AliasModel: require("../models/BotClapEventTransportAlias"),
+      OutboxModel: require("../models/BotClapEventOutbox"),
+      env
+    }).register(scope, event);
+  },
   isEnabled = () =>
     process.env.BOTCLAP_EVENT_DISPATCH_ENABLED === "true"
 } = {}) {
@@ -114,6 +130,60 @@ function createDispatcher({
       };
     }
 
+    let payload;
+
+    try {
+      payload = buildTransportPayload(
+        event,
+        settings,
+        apiKey,
+        env
+      );
+    } catch {
+      return {
+        accepted: false,
+        retryable: true,
+        code: "EVENT_TRANSPORT_NOT_AUTHORIZED"
+      };
+    }
+
+    if (payload.version === 2) {
+      try {
+        const {
+          getScope
+        } = require("./botclapEventTransportIdentity");
+
+        const aliasId = await registerTransportAlias(
+          getScope(env),
+          event
+        );
+
+        if (aliasId !== payload.eventId) {
+          throw Error("TRANSPORT_ALIAS_MISMATCH");
+        }
+
+        const latest = await loadSettings();
+
+        if (
+          !isEnabled() ||
+          !dispatchAllowed(latest, event) ||
+          decrypt(latest.credential) !== apiKey ||
+          JSON.stringify(
+            buildTransportPayload(event, latest, apiKey, env)
+          ) !== JSON.stringify(payload)
+        ) {
+          throw Error("TRANSPORT_AUTHORIZATION_CHANGED");
+        }
+
+      } catch {
+        return {
+          accepted: false,
+          retryable: true,
+          code: "TRANSPORT_ALIAS_UNAVAILABLE"
+        };
+      }
+    }
+
     try {
       const response = await fetchImpl(
         EVENT_URL,
@@ -126,19 +196,10 @@ function createDispatcher({
             Authorization: "Bearer " + apiKey,
             "Content-Type": "application/json",
             Accept: "application/json",
-            "Idempotency-Key": event._id
+            "Idempotency-Key": payload.eventId
           },
 
-          body: JSON.stringify({
-            version: 1,
-            eventId: event._id,
-            eventType: event.eventType,
-            entityId: event.entityId,
-            occurrence: event.occurrence,
-            occurredAt: new Date(
-              event.occurredAt
-            ).toISOString()
-          })
+          body: JSON.stringify(payload)
         }
       );
 
@@ -156,7 +217,7 @@ function createDispatcher({
       if (
         result.success !== true ||
         result.accepted !== true ||
-        result.eventId !== event._id
+        result.eventId !== payload.eventId
       ) {
         return {
           accepted: false,
