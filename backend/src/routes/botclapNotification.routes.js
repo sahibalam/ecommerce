@@ -280,9 +280,24 @@ function createHandler({
 
 const router = express.Router();
 
+const notificationOwnership =
+  require("../services/botclapNotificationOwnership")
+    .createOwnershipHandler();
+
 router.post(
   "/resolve",
   express.json({limit: "8kb"}),
+  (req, res, next) => {
+    if (
+      req.body &&
+      typeof req.body === "object" &&
+      Object.hasOwn(req.body, "protocol")
+    ) {
+      return notificationOwnership(req, res);
+    }
+
+    return next();
+  },
   createHandler()
 );
 
