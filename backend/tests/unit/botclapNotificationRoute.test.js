@@ -124,3 +124,152 @@ test("disabled handler does not access database", async () => {
   assert.equal(status,503);
   assert.equal(body.authorized,false);
 });
+
+
+test("V2 resolver contract validation", () => {
+  const v2 = {
+    ...input,
+    version: 2,
+    eventType: "order.confirmed"
+  };
+
+  assert.equal(validInput(v2), true);
+
+  for (const invalid of [
+    {...v2, version: 1},
+    {...v2, version: "2"},
+    {...v2, version: 3},
+    {...v2, eventType: "unknown"},
+    {...v2, recipient: "919999999999"},
+    {...v2, extra: true}
+  ]) {
+    assert.equal(validInput(invalid), false);
+  }
+
+  assert.equal(
+    validInput({...input, version: 2}),
+    false
+  );
+
+  assert.equal(
+    validInput({...input, eventType: "order.confirmed"}),
+    false
+  );
+
+  assert.equal(validInput(input), true);
+});
+
+test("V2 event identity and event type binding", () => {
+  const {
+    createMigrationIdentity
+  } = require(
+    "../../src/services/botclapEventMigrationIdentity"
+  );
+
+  const scope = {
+    clientId: input.clientId,
+    integrationId: input.integrationId
+  };
+
+  const ids = createMigrationIdentity(scope, event);
+
+  const v2 = {
+    ...input,
+    version: 2,
+    eventType: event.eventType,
+    eventId: ids.universalEventId
+  };
+
+  const enabled = {
+    ...env,
+    BOTCLAP_EVENT_V2_LOOKUP_ENABLED: "true"
+  };
+
+  assert.equal(
+    eventAllowed(event, settings, v2, enabled),
+    true
+  );
+
+  assert.equal(
+    eventAllowed(event, settings, v2, env),
+    false
+  );
+
+  assert.equal(
+    eventAllowed(event, settings, {
+      ...v2,
+      eventType: "payment.confirmed"
+    }, enabled),
+    false
+  );
+
+  assert.equal(
+    eventAllowed(event, settings, {
+      ...v2,
+      eventId: event._id
+    }, enabled),
+    false
+  );
+
+  assert.equal(
+    eventAllowed(event, settings, {
+      ...v2,
+      clientId: "f".repeat(24)
+    }, enabled),
+    false
+  );
+
+  assert.equal(
+    eventAllowed({
+      ...event,
+      status: "pending"
+    }, settings, v2, enabled),
+    false
+  );
+
+  assert.equal(
+    eventAllowed(event, settings, input, env),
+    true
+  );
+});
+
+test("disabled V2 lookup fails before database access", async () => {
+  const secret = "a".repeat(64);
+
+  const handler = createHandler({
+    env: {
+      ...env,
+      BOTCLAP_NOTIFICATION_LOOKUP_ENABLED: "true",
+      BOTCLAP_EVENT_V2_LOOKUP_ENABLED: "false",
+      BOTCLAP_NOTIFICATION_SHARED_SECRET: secret
+    },
+    ensureDatabase() {
+      assert.fail("Database must not be accessed");
+    }
+  });
+
+  let status;
+  let body;
+
+  await handler({
+    get(name) {
+      return name === "Authorization"
+        ? "Bearer " + secret
+        : undefined;
+    },
+    is() { return true; },
+    body: {
+      ...input,
+      version: 2,
+      eventType: "order.confirmed"
+    }
+  }, {
+    set() {},
+    status(n) { status = n; return this; },
+    json(v) { body = v; return this; }
+  });
+
+  assert.equal(status, 503);
+  assert.equal(body.authorized, false);
+  assert.equal(body.code, "V2_LOOKUP_DISABLED");
+});

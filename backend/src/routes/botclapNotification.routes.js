@@ -48,11 +48,28 @@ function validSecret(actual, expected) {
 }
 
 function validInput(input) {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input)
+  ) return false;
+
+  const v2 = Object.hasOwn(input, "version");
+
+  if (
+    v2 &&
+    (
+      input.version !== 2 ||
+      !TYPES.has(input.eventType)
+    )
+  ) return false;
+
   const keys = [
     "integrationId",
     "clientId",
     "wabaId",
-    "eventId"
+    "eventId",
+    ...(v2 ? ["version", "eventType"] : [])
   ];
 
   return Boolean(
@@ -62,7 +79,11 @@ function validInput(input) {
     Object.keys(input).length === keys.length &&
     keys.every(k =>
       Object.hasOwn(input, k) &&
-      typeof input[k] === "string"
+      (
+        k === "version"
+          ? input[k] === 2
+          : typeof input[k] === "string"
+      )
     ) &&
     /^[a-f0-9]{24}$/.test(input.integrationId) &&
     /^[a-f0-9]{24}$/.test(input.clientId) &&
@@ -86,6 +107,14 @@ function eventAllowed(event, settings, input, env) {
   if (
     !event ||
     !matchesLookupIdentity(event, input, env) ||
+    (
+      input.version === 2 &&
+      (
+        env.BOTCLAP_EVENT_V2_LOOKUP_ENABLED !== "true" ||
+        input.eventType !== event.eventType ||
+        input.eventId === String(event._id)
+      )
+    ) ||
     !TYPES.has(event.eventType) ||
     event.occurrence !== "initial" ||
     event.status !== "accepted" ||
@@ -147,6 +176,13 @@ function createHandler({
 
       if (!tenantAllowed(input, env)) {
         return deny(403, "TENANT_MISMATCH");
+      }
+
+      if (
+        input.version === 2 &&
+        env.BOTCLAP_EVENT_V2_LOOKUP_ENABLED !== "true"
+      ) {
+        return deny(503, "V2_LOOKUP_DISABLED");
       }
 
       // Production requests must initialize the lazy database connection.
@@ -262,6 +298,12 @@ function createHandler({
       return res.status(200).json({
         success: true,
         authorized: true,
+        ...(input.version === 2 ? {
+          version: 2,
+          integrationId: input.integrationId,
+          clientId: input.clientId,
+          wabaId: input.wabaId
+        } : {}),
         eventId: input.eventId,
         notification
       });
