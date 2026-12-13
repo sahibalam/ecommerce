@@ -1,3 +1,4 @@
+import BeautyCategoryShowcase from "./BeautyCategoryShowcase";
 import { Link } from "react-router-dom";
 
 import {
@@ -12,6 +13,7 @@ export default function CatalogShowcase({
   type
 }) {
   if (!items.length) return null;
+  if (type === "categories") return <BeautyCategoryShowcase title={title} items={items} />;
 
   const collection = type === "collections";
   const Icon = collection ? Layers : Sparkles;

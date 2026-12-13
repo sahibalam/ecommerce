@@ -86,7 +86,7 @@ function CheckoutSession({ customer, authBusy }) {
   } = useCart();
 
   const [email, setEmail] = useState(customer?.email || "");
-  const [whatsappOrderUpdates, setWhatsappOrderUpdates] = useState(false);
+  const [whatsappOrderUpdates, setWhatsappOrderUpdates] = useState(true);
 
   const [address, setAddress] = useState(
     () => emptyAddress(customer || {})
@@ -759,17 +759,58 @@ function CheckoutSession({ customer, authBusy }) {
               </div>
 
 
+
               <div className="checkout-panel">
-                <h2>WhatsApp order updates</h2>
+                <h2 style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px"
+                }}>
+                  <svg
+                    width="23"
+                    height="23"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#087443"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 11.5a9 9 0 0 1-9 9
+                    9.5 9.5 0 0 1-4-.9L3 21l1.4-4.8
+                    A9 9 0 1 1 21 11.5Z" />
+                  </svg>
+                  WhatsApp order updates
+                </h2>
+
                 <label className="checkout-address-option">
-                  <input type="checkbox" checked={whatsappOrderUpdates}
+                  <input
+                    type="checkbox"
+                    checked={whatsappOrderUpdates}
                     disabled={busy || authBusy}
-                    onChange={event => setWhatsappOrderUpdates(event.target.checked)} />
-                  <span>Send me order and delivery updates on WhatsApp.
-                    <small>Optional. No promotional messages.</small>
+                    style={{ accentColor: "#087443" }}
+                    onChange={event =>
+                      setWhatsappOrderUpdates(event.target.checked)
+                    }
+                  />
+                  <span>
+                    <strong>
+                      Send me order and delivery updates on WhatsApp.
+                    </strong>
+                    <small>
+                      Receive order confirmation, payment,
+                      shipment and delivery updates.
+                      No promotional messages.
+                    </small>
+                    <small>
+                      By continuing to order review with this
+                      option selected, you agree to receive
+                      these WhatsApp messages.
+                      You may uncheck this option.
+                    </small>
                   </span>
                 </label>
               </div>
+
               <button
                 type="submit"
                 className="cart-primary"

@@ -20,18 +20,18 @@ export const brand = Object.freeze({
   }),
 
   typography: Object.freeze({
-    body: 'Arial, Helvetica, sans-serif',
+    body: 'Inter, "Segoe UI", Arial, sans-serif',
     heading: 'Georgia, "Times New Roman", serif'
   }),
 
   theme: Object.freeze({
-    primary: "#405C48",
-    accent: "#A8B89A",
-    background: "#FAF9F6",
+    primary: "#294638",
+    accent: "#8A9A83",
+    background: "#FAF7F2",
     surface: "#FFFFFF",
-    text: "#202820",
-    muted: "#687269",
-    border: "#E1E5DD",
+    text: "#252A26",
+    muted: "#626B62",
+    border: "#E3DED5",
     soft: "#E8EDE4",
     onPrimary: "#FFFFFF"
   }),

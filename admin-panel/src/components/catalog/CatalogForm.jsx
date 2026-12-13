@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CategoryImageEditor from "./CategoryImageEditor";
 
 import {
   createCatalogForm,
@@ -251,7 +252,7 @@ export default function CatalogForm({
           </div>
 
           <p className="catalog-help">
-            Image upload will be available after storage integration.
+            {category ? (item ? "Manage the category image below." : "Save the category first, then edit it to upload an image.") : "Image upload will be available after storage integration."}
           </p>
 
           <div className="catalog-form-actions">
@@ -274,6 +275,7 @@ export default function CatalogForm({
           </div>
         </fieldset>
       </form>
+      {category && item && <CategoryImageEditor item={item} />}
     </section>
   );
 }

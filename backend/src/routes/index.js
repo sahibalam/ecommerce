@@ -26,6 +26,12 @@ router.use(
 
 router.use("/admin/products", require("./adminProduct.routes"));
 
+const homepageBannerRoutes = require("./homepageBanner.routes");
+router.use("/admin/banners", homepageBannerRoutes.admin);
+router.use("/storefront/banners", homepageBannerRoutes.storefront);
+const categoryImageRoutes = require("./categoryImage.routes");
+router.use("/admin/category-images", categoryImageRoutes.admin);
+router.use("/storefront/category-images", categoryImageRoutes.storefront);
 router.use("/storefront", require("./storefront.routes"));
 
 router.use(

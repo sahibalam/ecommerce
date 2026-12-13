@@ -1,0 +1,30 @@
+const express=require('express');
+const mongoose=require('mongoose');
+const crypto=require('node:crypto');
+const {z}=require('zod');
+const {PutObjectCommand,GetObjectCommand}=require('@aws-sdk/client-s3');
+const {getSignedUrl}=require('@aws-sdk/s3-request-presigner');
+const {getStorageConfig,getS3Client}=require('../config/storage');
+const storage=require('../services/storageService');
+const {processImage}=require('../services/imageProcessingService');
+const Category=require('../models/Category');
+const {withCatalogTransaction}=require('../services/catalogTransaction');
+const admin=express.Router(), storefront=express.Router();
+const hex=z.string().regex(/^[a-f0-9]{24}$/);
+const Sessions=mongoose.model('CategoryImageUpload',new mongoose.Schema({_id:String,owner:String,categoryId:String,contentType:String,size:Number,expiresAt:Date,used:Boolean,previousKey:String},{collection:'category_image_uploads',autoCreate:false,autoIndex:false,versionKey:false}));
+const pending=id=>`uploads/pending/${id}/${id}`;
+const keyOf=c=>c.image?.key||'';
+const owned=(id,k)=>typeof k==='string'&&new RegExp(`^branding/categories/${id}/[a-f0-9]{24}\\.webp$`).test(k);
+async function view(c){const k=keyOf(c);if(!owned(String(c._id),k))return {url:'',altText:''};const cfg=getStorageConfig();return {url:await getSignedUrl(getS3Client(),new GetObjectCommand({Bucket:cfg.bucket,Key:k,ExpectedBucketOwner:cfg.accountId}),{expiresIn:cfg.previewExpirySeconds}),altText:c.image.altText||c.name};}
+const fail=(status,message)=>Object.assign(new Error(message),{status});
+const wrap=fn=>async(req,res)=>{res.set('Cache-Control','no-store');try{res.json({success:true,data:await fn(req)});}catch(e){console.error('Category image',e.name,e.code||'');res.status(e.name==='ZodError'?400:e.status||503).json({success:false,message:e.status?e.message:'Category image operation failed. Reload and retry.'});}};
+async function find(id,session){const q=Category.findById(id);if(session)q.session(session);const c=await q;if(!c)throw fail(404,'Category not found');return c;}
+admin.use(require('../middlewares/requireAdminOrigin'),require('../middlewares/requireDatabase'),require('../middlewares/requireAdminAuth'));
+admin.use((req,res,next)=>req.admin?.role==='owner'&&req.admin?.id?next():res.status(403).json({success:false}));
+admin.get('/:id',wrap(async req=>view(await find(hex.parse(req.params.id)))));
+admin.post('/:id/upload-request',wrap(async req=>{const categoryId=hex.parse(req.params.id),c=await find(categoryId);const b=z.object({contentType:z.enum(['image/jpeg','image/png','image/webp']),size:z.number().int().min(1).max(5242880)}).strict().parse(req.body);const id=crypto.randomBytes(12).toString('hex');const permission=await storage.createUploadPermission({pendingKey:pending(id),contentType:b.contentType,declaredSize:b.size});await Sessions.create({_id:id,owner:String(req.admin.id),categoryId,...b,previousKey:keyOf(c),expiresAt:new Date(Date.now()+900000),used:false});return {uploadId:id,...permission};}));
+admin.post('/:id/confirm-upload',wrap(async req=>{const categoryId=hex.parse(req.params.id);const {uploadId,altText}=z.object({uploadId:hex,altText:z.string().trim().max(200)}).strict().parse(req.body);const s=await Sessions.findOneAndUpdate({_id:uploadId,categoryId,owner:String(req.admin.id),used:false,expiresAt:{$gt:new Date()}},{$set:{used:true}},{new:true}).lean();if(!s)throw fail(409,'Upload expired or already used');const {buffer}=await storage.downloadPendingImage({pendingKey:pending(uploadId),contentType:s.contentType,declaredSize:s.size});const cfg=getStorageConfig(),image=await processImage(buffer,s.contentType,cfg.maxImageBytes);const key=`branding/categories/${categoryId}/${uploadId}.webp`;await getS3Client().send(new PutObjectCommand({Bucket:cfg.bucket,Key:key,Body:image.buffer,ContentType:'image/webp',ServerSideEncryption:'AES256',ExpectedBucketOwner:cfg.accountId,IfNoneMatch:'*'}));const c=await withCatalogTransaction(async session=>{const doc=await find(categoryId,session);if(keyOf(doc)!==s.previousKey)throw fail(409,'Image changed. Reload before replacing.');doc.image={key,altText};await doc.save({session});return doc;});return view(c);}));
+admin.delete('/:id',wrap(async req=>{const id=hex.parse(req.params.id);await withCatalogTransaction(async session=>{const c=await find(id,session);if(keyOf(c)&&!owned(id,keyOf(c)))throw fail(409,'Existing legacy image cannot be removed here');c.image=null;await c.save({session});});return {url:'',altText:''};}));
+storefront.use(require('../middlewares/requireDatabase'));
+storefront.get('/:slug',wrap(async req=>{const slug=z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).parse(req.params.slug);const c=await Category.findOne({slug,isActive:true}).lean();if(!c)return {url:'',altText:''};if(c.parentId&&!await Category.exists({_id:c.parentId,isActive:true}))return {url:'',altText:''};return view(c);}));
+module.exports={admin,storefront};

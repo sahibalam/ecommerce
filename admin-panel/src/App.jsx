@@ -42,6 +42,7 @@ const ShippingPage = lazy(() => import("./pages/shipping/ShippingPage"));
 const OrdersPage = lazy(() => import("./pages/orders/OrdersPage"));
 const OrderDetailsPage = lazy(() => import("./pages/orders/OrderDetailsPage"));
 
+const HomepageBannersPage = lazy(() => import("./pages/website/HomepageBannersPage"));
 const modules = navigation
   .flatMap(group => group.items)
   .filter(item => item.path !== "/dashboard");
@@ -101,7 +102,7 @@ const router = createBrowserRouter(
                   key={item.path}
                   path={item.path}
                   element={
-    item.path === "/orders"
+    item.path === "/website" ? <HomepageBannersPage /> : item.path === "/orders"
       ? <OrdersPage />
       : item.path === "/products"
       ? <ProductListPage />

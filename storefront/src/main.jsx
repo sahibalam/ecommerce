@@ -1,3 +1,4 @@
+
 import "./styles/customer-auth.css";
 import "./styles/product-details.css";
 import { StrictMode } from "react";
@@ -8,6 +9,7 @@ import "./styles/global.css";
 import "./styles/storefront-design.css";
 import "./styles/product-footer.css";
 import "./styles/shop.css";
+import "./styles/premium-elegance.css";
 
 document.title = brand.appName;
 
